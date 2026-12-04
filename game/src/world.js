@@ -181,6 +181,24 @@ SG.world = (function () {
     return r;
   }
 
+  // A soft round sprite for every point cloud in the game (stars, weather, dust):
+  // without it THREE.Points draws hard squares, which read as confetti up close.
+  let dotTex = null;
+  function dotTexture() {
+    if (dotTex) return dotTex;
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.4, 'rgba(255,255,255,0.7)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    dotTex = new THREE.CanvasTexture(c);
+    return dotTex;
+  }
+
   // ---- a starfield shell for the space scene and for planet skies.
   function buildStars(count, radius, size) {
     const geo = new THREE.BufferGeometry();
@@ -200,7 +218,7 @@ SG.world = (function () {
     }
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const m = new THREE.PointsMaterial({ size: size, vertexColors: true, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.95 });
+    const m = new THREE.PointsMaterial({ size: size, vertexColors: true, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.95, map: dotTexture(), depthWrite: false });
     return new THREE.Points(geo, m);
   }
 
@@ -445,7 +463,7 @@ SG.world = (function () {
   }
 
   return {
-    mat: mat, box: box, cone: cone, ball: ball,
+    mat: mat, box: box, cone: cone, ball: ball, dotTexture: dotTexture,
     buildShip: buildShip, buildAstronaut: buildAstronaut, buildRover: buildRover,
     buildStars: buildStars, buildSkyDome: buildSkyDome,
     terrainHeight: terrainHeight, buildTerrain: buildTerrain,

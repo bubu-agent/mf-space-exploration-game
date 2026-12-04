@@ -102,7 +102,7 @@ SG.PLANETS = [
     body: { radius: 44, color: 0x3f7a3a, band: 0x86b86a, ring: false },
     surface: {
       ground: 0x39512e, ground2: 0x5d7a3a, rock: 0x5a5148, accent: 0xff9d7a,
-      skyTop: 0x2c3550, skyMid: 0x9a6a58, skyLow: 0xf2c9a3, fog: 0x9db08a,
+      skyTop: 0x2c3550, skyMid: 0x9a6a58, skyLow: 0xf2c9a3, fog: 0x86966e,
       sun: 0xffc9a3, sunPower: 0.95, weather: 'pollen', gravity: 1.0,
       features: ['pine', 'fern', 'mushroom-ring'], water: false
     },

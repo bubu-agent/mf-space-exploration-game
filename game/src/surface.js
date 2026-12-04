@@ -32,11 +32,11 @@ SG.surface = (function () {
   let printTimer = 0;
   const V = new THREE.Vector3();
 
-  const hemi = new THREE.HemisphereLight(0xcfe4ff, 0x33402a, 0.75);
+  const hemi = new THREE.HemisphereLight(0xcfe4ff, 0x33402a, 0.95);
   scene.add(hemi);
   const sunLight = new THREE.DirectionalLight(0xffffff, 1.2);
   scene.add(sunLight);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.12));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.2));
 
   function groundY(x, z) { return SG.world.terrainHeight(x, z, planetIndex() + 3); }
   function planetIndex() { return SG.PLANETS.indexOf(planet); }
@@ -67,7 +67,7 @@ SG.surface = (function () {
     const rng = SG.makeRng(1000 + idx * 77);
     group = new THREE.Group();
     scene.add(group);
-    scene.fog = new THREE.Fog(s.fog, 120, 780);
+    scene.fog = new THREE.Fog(s.fog, 210, 900);
     hemi.color.set(s.skyMid); hemi.groundColor.set(s.ground);
     sunLight.color.set(s.sun);
     sunLight.intensity = 1.25 * s.sunPower;
@@ -121,9 +121,12 @@ SG.surface = (function () {
       rocks.setMatrixAt(i, dummy.matrix);
     }
     group.add(rocks);
-    // Ground cover: small themed tufts and shards so no stretch of ground reads empty.
+    // Ground cover: small tufts and shards so no stretch of ground reads empty. Their
+    // colour blends the ground tone with the planet's accent, so they read as growth or
+    // crystal of this world rather than scattered markers.
     const coverGeo = new THREE.ConeGeometry(0.32, 1.1, 5);
-    const cover = new THREE.InstancedMesh(coverGeo, SG.world.mat(s.accent, { roughness: 0.9 }), 210);
+    const coverColor = new THREE.Color(s.ground2).lerp(new THREE.Color(s.accent), 0.32);
+    const cover = new THREE.InstancedMesh(coverGeo, SG.world.mat(coverColor.getHex(), { roughness: 0.9 }), 210);
     for (let i = 0; i < 210; i++) {
       const pos = scatterPos(12, 335);
       dummy.position.set(pos.x, groundY(pos.x, pos.z) + 0.4, pos.z);
@@ -196,7 +199,8 @@ SG.surface = (function () {
     }
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     particles = new THREE.Points(geo, new THREE.PointsMaterial({
-      color: color, size: s.weather === 'glassrain' ? 0.55 : 0.8, transparent: true, opacity: 0.75, fog: false
+      color: color, size: s.weather === 'glassrain' ? 0.5 : 0.62, transparent: true, opacity: 0.65, fog: false,
+      map: SG.world.dotTexture(), depthWrite: false
     }));
     particles.userData.kind = s.weather;
     group.add(particles);
@@ -209,7 +213,8 @@ SG.surface = (function () {
     for (let i = 0; i < N; i++) { pos[i * 3 + 1] = -50; }
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     dust = new THREE.Points(geo, new THREE.PointsMaterial({
-      color: planet.surface.accent, size: 1.5, transparent: true, opacity: 0.0, fog: false
+      color: planet.surface.accent, size: 1.6, transparent: true, opacity: 0.0, fog: false,
+      map: SG.world.dotTexture(), depthWrite: false
     }));
     dust.userData.vel = new Float32Array(N * 3);
     dust.userData.life = new Float32Array(N);

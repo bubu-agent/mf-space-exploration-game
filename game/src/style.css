@@ -38,7 +38,7 @@ body { font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; col
 #map-label { font-size: 10px; letter-spacing: 0.22em; color: #9fd8ef; margin-top: 4px; }
 
 #planet-panel {
-  position: absolute; right: 14px; top: 196px; width: 264px;
+  position: absolute; right: 14px; top: 208px; width: 264px;
   background: rgba(8, 14, 24, 0.74); border: 1px solid rgba(159, 216, 239, 0.35);
   border-radius: 12px; padding: 11px 13px; backdrop-filter: blur(4px);
 }

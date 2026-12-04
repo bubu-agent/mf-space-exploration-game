@@ -334,7 +334,7 @@ window.SG = window.SG || {};
   const clock = new THREE.Clock();
   function frame() {
     requestAnimationFrame(frame);
-    const dt = Math.min(clock.getDelta(), 0.05);
+    const dt = Math.min(clock.getDelta(), 0.08);
     // keydown handlers set actQueued / refineQueued between frames; the state updates
     // below consume them, and they are cleared at the end of this frame.
     if (S.state === 'space') updateSpace(dt);
