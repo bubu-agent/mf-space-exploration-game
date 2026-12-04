@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ekspedisi ULAR-1 — Game Eksplorasi Luar Angkasa</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<div id="app"></div>
+
+<!-- Heads-up display -->
+<div id="hud" class="hidden">
+  <div id="res-panel">
+    <div class="bar-row"><span class="bar-label">BBM</span><div class="bar"><div id="r-fuel" class="bar-fill fuel"></div></div><span id="r-fuel-t" class="bar-num">100</span></div>
+    <div class="bar-row"><span class="bar-label">O₂</span><div class="bar"><div id="r-o2" class="bar-fill o2"></div></div><span id="r-o2-t" class="bar-num">100</span></div>
+    <div class="chips">
+      <span class="chip">⛏ Mineral <b id="r-min">0</b></span>
+      <span class="chip">✦ Artefak <b id="r-art">0/7</b></span>
+      <span class="chip">Skor <b id="r-score">0</b></span>
+    </div>
+  </div>
+
+  <div id="objective"></div>
+
+  <div id="map-wrap">
+    <canvas id="minimap" width="184" height="184"></canvas>
+    <div id="map-label">PETA ORBIT</div>
+  </div>
+
+  <div id="planet-panel" class="hidden">
+    <div id="p-name"></div>
+    <div id="p-kind"></div>
+    <div id="p-fact"></div>
+  </div>
+
+  <div id="log-panel">
+    <div class="log-title">LOG PENEMUAN</div>
+    <ul id="log-list"></ul>
+  </div>
+
+  <div id="help">
+    <b>W</b> dorong · <b>A/D</b> belok · <b>seret mouse</b> arah pandang<br>
+    <b>E</b> aksi · <b>Shift</b> lari · <b>Spasi</b> jetpack · <b>R</b> olah mineral · <b>M</b> musik
+  </div>
+
+  <div id="music-ctl">
+    <button id="btn-mute" title="Musik (M)">♪</button>
+    <input id="vol" type="range" min="0" max="100" value="80">
+  </div>
+
+  <div id="prompt" class="hidden"></div>
+  <div id="toast" class="hidden"></div>
+</div>
+
+<!-- Title screen -->
+<div id="title">
+  <div class="title-card">
+    <div class="title-kicker">EKSPEDISI ANTARIKSA</div>
+    <h1>ULAR-1</h1>
+    <p class="title-sub">Tujuh exoplanet asli menunggu dijelajahi. Terbang, mendarat, turun berjalan kaki
+    atau naik rover, kumpulkan mineral dan sel bahan bakar — dan bawa pulang ketujuh artefaknya.</p>
+    <div class="title-planets">Kepler-138d · Kepler-16b · OGLE-1195Lb · Kepler-10b · HD 189733b · Kepler-186f · Kepler-452b</div>
+    <button id="btn-start">MULAI EKSPEDISI</button>
+    <div class="title-keys">Keyboard + mouse · W/A/S/D terbang &amp; jalan · E aksi · seret mouse untuk melihat sekeliling</div>
+  </div>
+</div>
+
+<!-- End screen -->
+<div id="end" class="hidden">
+  <div class="title-card">
+    <div class="title-kicker" id="end-kicker">EKSPEDISI SELESAI</div>
+    <h1 id="end-title">Berhasil!</h1>
+    <p class="title-sub" id="end-text"></p>
+    <button id="btn-restart">MAIN LAGI</button>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="src/planets.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/world.js"></script>
+<script src="src/space.js"></script>
+<script src="src/surface.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>
