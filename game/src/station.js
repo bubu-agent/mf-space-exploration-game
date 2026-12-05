@@ -192,33 +192,33 @@ SG.station = (function () {
     terminalScreens[kind] = scr;
     return g;
   }
-  buildTerminal('mission', -8, -14.5, 0.5, 'TERMINAL MISI', '#ffd75e');
-  buildTerminal('fuel', 2, -17.5, 0.05, 'TERMINAL BAHAN BAKAR', '#6ef2a8');
-  buildTerminal('repair', 11.5, -13, -0.55, 'TERMINAL PERBAIKAN', '#7fc8ff');
+  buildTerminal('mission', -8, -14.5, 0.5, 'MISSION TERMINAL', '#ffd75e');
+  buildTerminal('fuel', 2, -17.5, 0.05, 'FUEL TERMINAL', '#6ef2a8');
+  buildTerminal('repair', 11.5, -13, -0.55, 'REPAIR TERMINAL', '#7fc8ff');
 
   function drawTerminals() {
     terminalScreens.mission.userData.redraw(function (g, w, h) {
-      screenBase(g, w, h, 'TERMINAL MISI', '#ffd75e');
-      g.fillText('Artefak terkumpul: ' + ledger.artifacts + ' / 7', 36, 130);
-      g.fillText(ledger.artifacts >= 5 ? 'Syarat pulang TERPENUHI —' : 'Bawa 5 artefak untuk', 36, 178);
-      g.fillText(ledger.artifacts >= 5 ? 'ekspedisi boleh ditutup.' : 'menutup ekspedisi.', 36, 222);
-      g.fillText('Tekan E untuk menutup misi', 36, 292);
-      g.fillText('bila syarat terpenuhi.', 36, 336);
+      screenBase(g, w, h, 'MISSION TERMINAL', '#ffd75e');
+      g.fillText('Artifacts collected: ' + ledger.artifacts + ' / 7', 36, 130);
+      g.fillText(ledger.artifacts >= 5 ? 'Return requirement MET —' : 'Bring 5 artifacts to', 36, 178);
+      g.fillText(ledger.artifacts >= 5 ? 'the expedition may be closed.' : 'close the expedition.', 36, 222);
+      g.fillText('Press E to close the mission', 36, 292);
+      g.fillText('once the requirement is met.', 36, 336);
     });
     terminalScreens.fuel.userData.redraw(function (g, w, h) {
-      screenBase(g, w, h, 'TERMINAL BAHAN BAKAR', '#6ef2a8');
-      g.fillText('Tukar 10 mineral → +40 BBM', 36, 130);
-      g.fillText('Mineral kamu: ' + ledger.minerals, 36, 178);
-      g.fillText('BBM kapal: ' + Math.round(ledger.fuel) + '%', 36, 222);
-      g.fillText('Tekan E untuk menukar.', 36, 292);
+      screenBase(g, w, h, 'FUEL TERMINAL', '#6ef2a8');
+      g.fillText('Trade 10 minerals → +40 FUEL', 36, 130);
+      g.fillText('Your minerals: ' + ledger.minerals, 36, 178);
+      g.fillText('Ship fuel: ' + Math.round(ledger.fuel) + '%', 36, 222);
+      g.fillText('Press E to trade.', 36, 292);
     });
     terminalScreens.repair.userData.redraw(function (g, w, h) {
-      screenBase(g, w, h, 'TERMINAL PERBAIKAN', '#7fc8ff');
-      g.fillText('Tukar 8 mineral → perbaikan', 36, 130);
-      g.fillText('penuh + 20 BBM cadangan.', 36, 178);
-      g.fillText('Mineral kamu: ' + ledger.minerals, 36, 222);
-      g.fillText('Tekan E untuk memakai jasa', 36, 292);
-      g.fillText('Teknisi Bimo.', 36, 336);
+      screenBase(g, w, h, 'REPAIR TERMINAL', '#7fc8ff');
+      g.fillText('Trade 8 minerals → full', 36, 130);
+      g.fillText('repair + 20 reserve FUEL.', 36, 178);
+      g.fillText('Your minerals: ' + ledger.minerals, 36, 222);
+      g.fillText('Press E to hire', 36, 292);
+      g.fillText('Technician Bimo.', 36, 336);
     });
   }
 
@@ -232,7 +232,7 @@ SG.station = (function () {
       g.fillStyle = '#9fd8ef';
       g.font = '700 26px system-ui, sans-serif';
       g.textAlign = 'center';
-      g.fillText('PETA SEKTOR — TUJUH DUNIA', w / 2, 38);
+      g.fillText('SECTOR MAP — SEVEN WORLDS', w / 2, 38);
       const cx = w / 2, cy = h / 2 + 16;
       g.fillStyle = '#fff3b0';
       g.beginPath(); g.arc(cx, cy, 9, 0, 7); g.fill();
@@ -246,7 +246,7 @@ SG.station = (function () {
         g.fillText(p.name, x, y + 30);
       });
       g.fillStyle = '#6ef2a8';
-      g.fillText('▲ STASIUN NUSANTARA', cx - 130, cy - 74);
+      g.fillText('▲ NUSANTARA STATION', cx - 130, cy - 74);
     });
     scr.position.set(0, 4.6, -23.4);
     scene.add(scr);
@@ -262,7 +262,7 @@ SG.station = (function () {
       g.fillStyle = '#ffb84d';
       g.font = '700 30px system-ui, sans-serif';
       g.textAlign = 'center';
-      g.fillText('PAPAN PENGUMUMAN', w / 2, 46);
+      g.fillText('ANNOUNCEMENT BOARD', w / 2, 46);
       g.textAlign = 'left';
       g.fillStyle = '#ffe9c4';
       g.font = '24px system-ui, sans-serif';

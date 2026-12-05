@@ -38,7 +38,7 @@ window.SG = window.SG || {};
     if (!dialog) { dialogEl.classList.add('hidden'); return; }
     el('d-name').textContent = dialog.name + ' • ' + dialog.role;
     el('d-line').textContent = dialog.lines[dialog.i];
-    el('d-hint').textContent = dialog.i < dialog.lines.length - 1 ? 'E — lanjut' : 'E — selesai';
+    el('d-hint').textContent = dialog.i < dialog.lines.length - 1 ? 'E — Continue' : 'E — Done';
     dialogEl.classList.remove('hidden');
   }
   function advanceDialog() {
@@ -144,9 +144,9 @@ window.SG = window.SG || {};
     el('title').classList.add('hidden');
     hud.classList.remove('hidden');
     S.state = 'space';
-    setObjective('Terbang mendekati planet, lalu tekan E untuk mendarat');
-    addLog('Ekspedisi ULAR-1 dimulai — 7 planet menunggu.');
-    addLog('Sasaran: bawa pulang ketujuh artefak.');
+    setObjective('Fly close to a planet, then press E to land');
+    addLog('The ULAR-1 expedition begins — 7 planets await.');
+    addLog('Objective: bring home all seven artifacts.');
   });
   el('btn-restart').addEventListener('click', function () { location.reload(); });
 
@@ -169,7 +169,7 @@ window.SG = window.SG || {};
       const first = !S.visited.has(p.id);
       S.visited.add(p.id);
       showPlanet(p);
-      setObjective('Jelajahi ' + p.name + ' — temukan artefaknya: ' + p.yield.artifact);
+      setObjective('Explore ' + p.name + ' — find its artifact: ' + p.yield.artifact);
       addLog('Mendarat di ' + p.name + ' (' + p.kind + ').');
       if (first) toast('Selamat datang di ' + p.name, 2400);
       SG.audio.scan();
@@ -182,8 +182,8 @@ window.SG = window.SG || {};
       S.state = 'space';
       SG.space.placeNear(currentPlanet);
       planetPanel.classList.add('hidden');
-      setObjective('Terbang mendekati planet, lalu tekan E untuk mendarat');
-      addLog('Lepas landas dari ' + currentPlanet.name + '.');
+      setObjective('Fly close to a planet, then press E to land');
+      addLog('Lifted off from ' + currentPlanet.name + '.');
     });
   }
 
@@ -192,16 +192,16 @@ window.SG = window.SG || {};
     if (got.kind === 'mineral') {
       S.minerals += 1;
       SG.audio.collect();
-      addLog('Mineral dikumpulkan di ' + currentPlanet.name + ' (' + S.minerals + ' total).');
+      addLog('Mineral collected on ' + currentPlanet.name + ' (' + S.minerals + ' total).');
     } else if (got.kind === 'fuelcell') {
       S.fuel = Math.min(100, S.fuel + 30);
       SG.audio.fuel();
-      addLog('Sel bahan bakar terpasang — BBM +30.', 'fuel');
+      addLog('Fuel cell installed — FUEL +30.', 'fuel');
     } else {
       S.artifacts += 1;
       SG.audio.artifact();
       toast('✦ ARTEFAK DITEMUKAN — ' + got.label + ' (' + S.artifacts + '/7)', 3400);
-      addLog('Artefak: ' + got.label + ' dari ' + currentPlanet.name + '.', 'artifact');
+      addLog('Artifact: ' + got.label + ' from ' + currentPlanet.name + '.', 'artifact');
       if (S.artifacts >= 7) S.winT = 2.2;
     }
   }
@@ -212,21 +212,21 @@ window.SG = window.SG || {};
     S.state = 'docking';
     setPrompt(null);
     planetPanel.classList.add('hidden');
-    addLog('Merapat ke Stasiun Nusantara…');
+    addLog('Docking with Nusantara Station…');
     SG.space.beginDock(function () {
       SG.audio.artifact();
-      fadeOut('MEMASUKI STASIUN NUSANTARA…', function () {
+      fadeOut('ENTERING NUSANTARA STATION…', function () {
         S.state = 'station';
         SG.station.enter(stationSnapshot(), function () {
           fadeOut('', function () {
             SG.space.placeNearStation();
             S.state = 'space';
-            setObjective('Terbang mendekati planet, lalu tekan E untuk mendarat');
-            addLog('Keluar dari Stasiun Nusantara — ekspedisi berlanjut.');
+            setObjective('Fly close to a planet, then press E to land');
+            addLog('Undocked from Nusantara Station — the expedition continues.');
             fadeIn();
           });
         });
-        setObjective('Stasiun Nusantara — pakai terminal, sapa awaknya, keluar lewat airlock');
+        setObjective('Nusantara Station — use the terminals, greet the crew, exit via the airlock');
         fadeIn();
       });
     });
@@ -237,12 +237,12 @@ window.SG = window.SG || {};
     SG.space.update(dt, input, false);
     if (SG.space.isThrusting() !== 0 && S.fuel > 0) {
       S.fuel = Math.max(0, S.fuel - 2.4 * dt);
-      if (S.fuel === 0) { addLog('Bahan bakar habis!', 'warn'); toast('BAHAN BAKAR HABIS', 2200); }
+      if (S.fuel === 0) { addLog('Out of fuel!', 'warn'); toast('OUT OF FUEL', 2200); }
     }
     // The station's docking lane takes priority when the ship is on final approach.
     const stDist = SG.space.nearestStation();
     if (stDist < 85) {
-      setPrompt('🛰 E — Merapat & Masuk Stasiun Nusantara<small>Terminal BBM & perbaikan, awak stasiun, etalase artefak</small>');
+      setPrompt('🛰 E — Dock & Enter Nusantara Station<small>Fuel & repair terminals, station crew, artifact display</small>');
       if (actQueued) { startDocking(); return; }
       return;
     }
@@ -251,14 +251,14 @@ window.SG = window.SG || {};
     if (near.planet && near.planet.id === 'hd-189733b' && near.dist < 170) {
       if (S.fuel < 100) {
         S.fuel = Math.min(100, S.fuel + 7 * dt);
-        if (!S.scoopLogged) { S.scoopLogged = true; addLog('Menyedot hidrogen dari atmosfer HD 189733b — BBM terisi.', 'fuel'); }
+        if (!S.scoopLogged) { S.scoopLogged = true; addLog('Scooping hydrogen from the atmosphere of HD 189733b — fuel replenished.', 'fuel'); }
       }
-      setPrompt('Menyedot hidrogen… BBM terisi dari atmosfer raksasa gas');
+      setPrompt('Scooping hydrogen… refuelling from the gas giant atmosphere');
     } else if (near.planet && near.dist < 420) {
       if (near.planet.id !== 'hd-189733b') S.scoopLogged = false;
       showPlanet(near.planet);
       if (near.dist < 70) {
-        setPrompt('E — Mendarat di ' + near.planet.name + (S.fuel < 15 ? '<small>BBM menipis — cari sel bahan bakar di permukaan</small>' : ''));
+        setPrompt('E — Land on ' + near.planet.name + (S.fuel < 15 ? '<small>Fuel low — find fuel cells on the surface</small>' : ''));
         if (actQueued) { tryLand(near.planet); return; }
       } else setPrompt(null);
     } else {
@@ -270,7 +270,7 @@ window.SG = window.SG || {};
       if (near.planet && near.dist < 90) S.strandedT = 0;
       else {
         S.strandedT += dt;
-        if (S.strandedT > 8) endGame(false, 'Terdampar', 'Bahan bakar habis di tengah ruang antarbintang. Ekspedisi ULAR-1 hilang kontak setelah mengoleksi skor ' + score() + '.');
+        if (S.strandedT > 8) endGame(false, 'Stranded', 'Out of fuel in interstellar space. The ULAR-1 expedition lost contact after reaching a score of ' + score() + '.');
       }
     }
   }
@@ -281,43 +281,43 @@ window.SG = window.SG || {};
     const hit = SG.station.nearInteract();
     if (!hit) { setPrompt(null); return; }
     if (hit.type === 'terminal' && hit.kind === 'fuel') {
-      setPrompt('E — Tukar 10 mineral → +40 BBM' + (S.minerals < 10 ? '<small>Mineral belum cukup (' + S.minerals + '/10)</small>' : ''));
+      setPrompt('E — Trade 10 minerals → +40 FUEL' + (S.minerals < 10 ? '<small>Not enough minerals (' + S.minerals + '/10)</small>' : ''));
       if (actQueued) {
         if (S.minerals >= 10) {
           S.minerals -= 10;
           S.fuel = Math.min(100, S.fuel + 40);
           SG.audio.fuel();
           SG.station.setLedger(stationSnapshot());
-          addLog('Terminal stasiun: 10 mineral → +40 BBM.', 'fuel');
-          toast('BBM +40 — tangki ULAR-1 terisi', 2400);
-        } else toast('Mineral belum cukup — kumpulkan dulu di planet', 2400);
+          addLog('Station terminal: 10 minerals → +40 FUEL.', 'fuel');
+          toast('FUEL +40 — ULAR-1 tank filled', 2400);
+        } else toast('Not enough minerals — gather more on a planet', 2400);
       }
     } else if (hit.type === 'terminal' && hit.kind === 'repair') {
-      setPrompt('E — Perbaikan Bimo: 8 mineral → kapal pulih + 20 BBM' + (S.minerals < 8 ? '<small>Mineral belum cukup (' + S.minerals + '/8)</small>' : ''));
+      setPrompt('E — Bimo Repairs: 8 minerals → ship restored + 20 FUEL' + (S.minerals < 8 ? '<small>Not enough minerals (' + S.minerals + '/8)</small>' : ''));
       if (actQueued) {
         if (S.minerals >= 8) {
           S.minerals -= 8;
           S.fuel = Math.min(100, S.fuel + 20);
           SG.audio.fuel();
           SG.station.setLedger(stationSnapshot());
-          addLog('Teknisi Bimo memperbaiki ULAR-1 — 8 mineral terpakai.', 'fuel');
-          toast('Kapal diperbaiki — BBM cadangan +20', 2400);
-        } else toast('Mineral belum cukup — kumpulkan dulu di planet', 2400);
+          addLog('Technician Bimo repaired ULAR-1 — 8 minerals used.', 'fuel');
+          toast('Ship repaired — reserve FUEL +20', 2400);
+        } else toast('Not enough minerals — gather more on a planet', 2400);
       }
     } else if (hit.type === 'terminal' && hit.kind === 'mission') {
-      setPrompt('E — Terminal Misi' + (S.artifacts >= 5
-        ? '<small>Artefak ' + S.artifacts + '/7 — syarat pulang terpenuhi!</small>'
-        : '<small>Artefak ' + S.artifacts + '/7 — bawa 5 untuk menutup ekspedisi</small>'));
+      setPrompt('E — Mission Terminal' + (S.artifacts >= 5
+        ? '<small>Artifacts ' + S.artifacts + '/7 — return requirement met!</small>'
+        : '<small>Artifacts ' + S.artifacts + '/7 — bring 5 to close the expedition</small>'));
       if (actQueued) {
         if (S.artifacts >= 5) {
-          endGame(true, 'Ekspedisi Ditutup di Stasiun Nusantara!', 'Komandan Sari menandatangani berita acara: ULAR-1 pulang membawa ' + S.artifacts + ' artefak dari tujuh dunia. Skor akhir: ' + score() + ' — mineral tersisa ' + S.minerals + ', planet dikunjungi ' + S.visited.size + '/7.');
-        } else toast('Syarat belum terpenuhi — bawa minimal 5 artefak', 2600);
+          endGame(true, 'Expedition Closed at Nusantara Station!', 'Commander Sari signed the report: ULAR-1 came home with ' + S.artifacts + ' artifacts from seven worlds. Final score: ' + score() + ' — minerals left ' + S.minerals + ', planets visited ' + S.visited.size + '/7.');
+        } else toast('Requirement not met — bring at least 5 artifacts', 2600);
       }
     } else if (hit.type === 'npc') {
-      setPrompt('E — Bicara dengan ' + hit.npc.def.name + ' • ' + hit.npc.def.role);
+      setPrompt('E — Talk to ' + hit.npc.def.name + ' • ' + hit.npc.def.role);
       if (actQueued) startDialog(hit.npc.def);
     } else if (hit.type === 'airlock') {
-      setPrompt('E — Keluar stasiun (kembali ke kapal)');
+      setPrompt('E — Exit station (return to ship)');
       if (actQueued) { setPrompt(null); SG.station.beginExit(); }
     }
   }
@@ -329,8 +329,8 @@ window.SG = window.SG || {};
     // Oxygen: drains on foot, refills at the ship and in the rover.
     if (SG.surface.getMode() === 'foot' && !SG.surface.o2Refilling()) {
       S.o2 = Math.max(0, S.o2 - 1.15 * dt);
-      if (S.o2 === 0) { endGame(false, 'Kehabisan Oksigen', 'Astronot kehabisan oksigen di permukaan ' + currentPlanet.name + '. Skor akhir ekspedisi: ' + score() + '.'); return; }
-      if (S.o2 < 25 && Math.floor(S.o2) % 5 === 0) addLog('Peringatan: oksigen menipis — kembali ke kapal atau rover!', 'warn');
+      if (S.o2 === 0) { endGame(false, 'Out of Oxygen', 'The astronaut ran out of oxygen on the surface of ' + currentPlanet.name + '. Final expedition score: ' + score() + '.'); return; }
+      if (S.o2 < 25 && Math.floor(S.o2) % 5 === 0) addLog('Warning: oxygen low — return to the ship or rover!', 'warn');
     } else {
       S.o2 = Math.min(100, S.o2 + 16 * dt);
     }
@@ -340,20 +340,20 @@ window.SG = window.SG || {};
     const nearShip = SG.surface.distToShip() < 9;
     const nearRover = SG.surface.distToRover() < 4.5;
     if (npc) {
-      setPrompt('E — Bicara dengan ' + npc.def.name + ' • ' + npc.def.role);
+      setPrompt('E — Talk to ' + npc.def.name + ' • ' + npc.def.role);
       if (actQueued) startDialog(npc.def);
     } else if (loot) {
-      setPrompt('E — Ambil ' + loot.userData.label);
+      setPrompt('E — Take ' + loot.userData.label);
       if (actQueued) collectLoot(loot);
     } else if (SG.surface.getMode() === 'rover') {
-      setPrompt('E — Turun dari rover');
+      setPrompt('E — Exit rover');
       if (actQueued) { SG.surface.leaveRover(); SG.audio.ui(); }
     } else if (nearRover) {
-      setPrompt('E — Naik rover');
-      if (actQueued) { SG.surface.boardRover(); SG.audio.ui(); addLog('Naik rover — jelajah lebih cepat, oksigen terisi.'); }
+      setPrompt('E — Board rover');
+      if (actQueued) { SG.surface.boardRover(); SG.audio.ui(); addLog('Boarded the rover — faster travel, oxygen refilled.'); }
     } else if (nearShip) {
-      let html = 'E — Lepas landas';
-      if (S.minerals >= 5) html += '<small>R — Olah 5 mineral menjadi +14 BBM</small>';
+      let html = 'E — Take off';
+      if (S.minerals >= 5) html += '<small>R — Refine 5 minerals into +14 FUEL</small>';
       setPrompt(html);
       if (actQueued) { tryTakeoff(); return; }
     } else setPrompt(null);
@@ -361,11 +361,11 @@ window.SG = window.SG || {};
       S.minerals -= 5;
       S.fuel = Math.min(100, S.fuel + 14);
       SG.audio.fuel();
-      addLog('5 mineral diolah menjadi +14 BBM.', 'fuel');
+      addLog('5 minerals refined into +14 FUEL.', 'fuel');
     }
     if (S.winT > 0) {
       S.winT -= dt;
-      if (S.winT <= 0) endGame(true, 'Ketujuh Artefak Terkumpul!', 'Ekspedisi ULAR-1 pulang dengan ketujuh artefak dari tujuh dunia. Skor akhir: ' + score() + ' — mineral ' + S.minerals + ', planet dikunjungi ' + S.visited.size + '/7.');
+      if (S.winT <= 0) endGame(true, 'All Seven Artifacts Collected!', 'The ULAR-1 expedition returned with all seven artifacts from seven worlds. Final score: ' + score() + ' — minerals ' + S.minerals + ', planets visited ' + S.visited.size + '/7.');
     }
   }
 
@@ -409,16 +409,16 @@ window.SG = window.SG || {};
         c.fillStyle = '#6ef2a8';
         c.fillRect(stx - 3.5, sty - 3.5, 7, 7);
         c.fillStyle = '#dfeaf2'; c.font = '8.5px sans-serif'; c.textAlign = 'center';
-        c.fillText('STASIUN', stx, sty + 16);
+        c.fillText('STATION', stx, sty + 16);
       }
       c.fillStyle = '#ffffff';
       c.beginPath(); c.moveTo(C, C - 7); c.lineTo(C - 4.5, C + 5); c.lineTo(C + 4.5, C + 5); c.closePath(); c.fill();
-      el('map-label').textContent = 'PETA ORBIT';
+      el('map-label').textContent = 'ORBIT MAP';
     } else {
       const k = 88 / 150;
       c.fillStyle = '#ffffff';
       c.beginPath(); c.arc(C, C, 3.5, 0, 7); c.fill();
-      el('map-label').textContent = 'PETA PERMUKAAN';
+      el('map-label').textContent = 'SURFACE MAP';
     }
   }
 
@@ -428,21 +428,21 @@ window.SG = window.SG || {};
     hud.classList.remove('hidden');
     S.fuel = 74; S.o2 = 91; S.minerals = 14; S.artifacts = 3;
     ['kepler-138d', 'kepler-16b', 'ogle-1195lb'].forEach(function (id) { S.visited.add(id); });
-    addLog('Artefak: Tulang Raksasa Purba dari Kepler-16b.', 'artifact');
-    addLog('Sel bahan bakar terpasang — BBM +30.', 'fuel');
-    addLog('Mineral dikumpulkan di Kepler-16b (14 total).');
+    addLog('Artifact: Ancient Giant Bone from Kepler-16b.', 'artifact');
+    addLog('Fuel cell installed — FUEL +30.', 'fuel');
+    addLog('Mineral collected on Kepler-16b (14 total).');
     if (shot === 'space') {
       const p = SG.PLANETS[4];
       SG.space.stageShot(p, 215);
       showPlanet(p);
-      setObjective('Terbang mendekati planet, lalu tekan E untuk mendarat');
+      setObjective('Fly close to a planet, then press E to land');
       currentPlanet = p;
     } else if (shot === 'station') {
       SG.space.stageStationShot();
-      setObjective('Stasiun Nusantara — tekan E di jalur dok untuk merapat & masuk');
+      setObjective('Nusantara Station — press E at the docking lane to dock & enter');
     } else if (shot === 'interior') {
       SG.station.enter({ minerals: 14, artifacts: 3, fuel: 74 }, null);
-      setObjective('Stasiun Nusantara — pakai terminal, sapa awaknya, keluar lewat airlock');
+      setObjective('Nusantara Station — use the terminals, greet the crew, exit via the airlock');
     } else {
       const idx = shot === 'rover' ? 1 : shot === 'discovery' ? 6 : 5;
       currentPlanet = SG.PLANETS[idx];
@@ -450,9 +450,9 @@ window.SG = window.SG || {};
       SG.surface.load(currentPlanet);
       SG.surface.stageShot(shot === 'rover' ? 'rover' : shot === 'discovery' ? 'discovery' : 'surface');
       showPlanet(currentPlanet);
-      setObjective('Jelajahi ' + currentPlanet.name + ' — temukan artefaknya: ' + currentPlanet.yield.artifact);
-      if (shot === 'discovery') setPrompt('E — Ambil ' + currentPlanet.yield.artifact);
-      if (shot === 'rover') setPrompt('E — Turun dari rover');
+      setObjective('Explore ' + currentPlanet.name + ' — find its artifact: ' + currentPlanet.yield.artifact);
+      if (shot === 'discovery') setPrompt('E — Take ' + currentPlanet.yield.artifact);
+      if (shot === 'rover') setPrompt('E — Exit rover');
     }
     updateHud();
   }

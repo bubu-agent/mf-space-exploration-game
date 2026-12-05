@@ -1,4 +1,4 @@
-// Ekspedisi ULAR-1 — the hand-in program for make.fun's best space exploration game
+// ULAR-1 Expedition — the hand-in program for make.fun's best space exploration game
 // bounty. The game itself is the static site in game/ (a Three.js space exploration
 // game: fly between seven real exoplanets, land, explore on foot or by rover, gather
 // minerals, fuel and the seven artifacts). This program copies game/ and screenshots/
