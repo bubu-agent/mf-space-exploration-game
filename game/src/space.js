@@ -109,8 +109,8 @@ SG.space = (function () {
     for (let v = 0; v < pos.count; v++) {
       const y = pos.getY(v) / r;
       const band = 0.5 + 0.5 * Math.sin(y * 7 + Math.sin(pos.getX(v) * 0.01) * 1.4);
-      tmp.copy(cA).lerp(cB, band * 0.55);
-      if (Math.abs(y) > 0.82) tmp.lerp(cC, 0.7);
+      tmp.copy(cA).lerp(cB, band * 0.8);
+      if (Math.abs(y) > 0.93) tmp.lerp(cC, 0.45);
       colors[v * 3] = tmp.r; colors[v * 3 + 1] = tmp.g; colors[v * 3 + 2] = tmp.b;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -277,8 +277,8 @@ SG.space = (function () {
     // For screenshots: park the ship on a scenic heading facing the station.
     stageStationShot: function () {
       const n = dockNormal();
-      const side = n.clone().cross(new THREE.Vector3(0, 1, 0)).multiplyScalar(46);
-      ship.position.copy(dockWorld()).addScaledVector(n, 128).add(side).add(new THREE.Vector3(0, 10, 0));
+      const side = n.clone().cross(new THREE.Vector3(0, 1, 0)).multiplyScalar(32);
+      ship.position.copy(dockWorld()).addScaledVector(n, 88).add(side).add(new THREE.Vector3(0, 3, 0));
       const toStation = stationBerth.clone().sub(ship.position).normalize();
       yaw = Math.atan2(toStation.x, toStation.z);
       pitch = Math.asin(THREE.MathUtils.clamp(toStation.y, -1, 1));

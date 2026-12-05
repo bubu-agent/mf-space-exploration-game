@@ -571,6 +571,26 @@ SG.world = (function () {
     }
     nav(-76, 0xff4444); nav(76, 0x44ff88); nav(0, 0xffffff);
     st.userData = { wings: wings, dock: dock, dockLight: dockLight, navs: navs };
+    // The station's name board: a wide glowing sign above the truss, readable
+    // from the docking lane.
+    (function nameBoard() {
+      const c = document.createElement('canvas');
+      c.width = 2048; c.height = 256;
+      const g = c.getContext('2d');
+      g.textAlign = 'center';
+      g.font = '800 142px system-ui, sans-serif';
+      g.shadowColor = 'rgba(255,190,80,0.95)';
+      g.shadowBlur = 38;
+      g.fillStyle = '#ffedbe';
+      g.fillText('NUSANTARA STATION', 1024, 168);
+      g.shadowBlur = 12;
+      g.fillText('NUSANTARA STATION', 1024, 168);
+      const tex = new THREE.CanvasTexture(c);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+      sp.scale.set(118, 14.75, 1);
+      sp.position.set(0, 20, 0);
+      st.add(sp);
+    })();
     return st;
   }
 

@@ -464,6 +464,18 @@ SG.station = (function () {
     doorOpen = 0;
     camYaw = 0.4;
   }
+  // For screenshots: skip the airlock walk and stand mid-deck facing the holo
+  // table and the terminal wall, camera settled behind the astronaut.
+  function stageInterior() {
+    phase = 'explore';
+    astronaut.position.set(3.5, 0, 7.5);
+    astronaut.rotation.y = Math.PI;
+    camYaw = Math.PI;
+    camPitch = 0.34;
+    camPos.set(3.5, 4.4, 16.5);
+    camera.position.copy(camPos);
+    camera.lookAt(astronaut.position.x, astronaut.position.y + 1.6, astronaut.position.z);
+  }
   function beginExit() {
     if (phase !== 'explore') return;
     phase = 'exit';
@@ -668,6 +680,7 @@ SG.station = (function () {
     scene: scene,
     camera: camera,
     enter: enter,
+    stageInterior: stageInterior,
     beginExit: beginExit,
     update: update,
     nearInteract: nearInteract,

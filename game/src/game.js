@@ -442,6 +442,7 @@ window.SG = window.SG || {};
       setObjective('Nusantara Station — press E at the docking lane to dock & enter');
     } else if (shot === 'interior') {
       SG.station.enter({ minerals: 14, artifacts: 3, fuel: 74 }, null);
+      SG.station.stageInterior();
       setObjective('Nusantara Station — use the terminals, greet the crew, exit via the airlock');
     } else {
       const idx = shot === 'rover' ? 1 : shot === 'discovery' ? 6 : 5;
