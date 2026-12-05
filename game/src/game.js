@@ -17,6 +17,36 @@ window.SG = window.SG || {};
   const el = function (id) { return document.getElementById(id); };
   const hud = el('hud'), promptEl = el('prompt'), toastEl = el('toast');
   const objectiveEl = el('objective'), planetPanel = el('planet-panel');
+  const fadeEl = el('fade'), fadeTextEl = el('fade-text');
+  const dialogEl = el('dialog');
+
+  // ---- scene fades and NPC dialog ---------------------------------------------------
+  function fadeOut(text, cb) {
+    fadeTextEl.textContent = text || '';
+    fadeEl.classList.add('on');
+    setTimeout(cb, 620);
+  }
+  function fadeIn() { fadeEl.classList.remove('on'); }
+  let dialog = null; // { name, role, lines, i }
+  function startDialog(def) {
+    dialog = { name: def.name, role: def.role, lines: def.lines, i: 0 };
+    setPrompt(null);
+    renderDialog();
+    SG.audio.ui();
+  }
+  function renderDialog() {
+    if (!dialog) { dialogEl.classList.add('hidden'); return; }
+    el('d-name').textContent = dialog.name + ' • ' + dialog.role;
+    el('d-line').textContent = dialog.lines[dialog.i];
+    el('d-hint').textContent = dialog.i < dialog.lines.length - 1 ? 'E — lanjut' : 'E — selesai';
+    dialogEl.classList.remove('hidden');
+  }
+  function advanceDialog() {
+    if (!dialog) return;
+    dialog.i += 1;
+    if (dialog.i >= dialog.lines.length) { dialog = null; SG.audio.ui(); }
+    renderDialog();
+  }
 
   // ---- the ledger ---------------------------------------------------------------
   const S = {
@@ -177,12 +207,44 @@ window.SG = window.SG || {};
   }
 
   // ---- per-frame logic ------------------------------------------------------------------
+  function stationSnapshot() { return { minerals: S.minerals, artifacts: S.artifacts, fuel: S.fuel }; }
+  function startDocking() {
+    S.state = 'docking';
+    setPrompt(null);
+    planetPanel.classList.add('hidden');
+    addLog('Merapat ke Stasiun Nusantara…');
+    SG.space.beginDock(function () {
+      SG.audio.artifact();
+      fadeOut('MEMASUKI STASIUN NUSANTARA…', function () {
+        S.state = 'station';
+        SG.station.enter(stationSnapshot(), function () {
+          fadeOut('', function () {
+            SG.space.placeNearStation();
+            S.state = 'space';
+            setObjective('Terbang mendekati planet, lalu tekan E untuk mendarat');
+            addLog('Keluar dari Stasiun Nusantara — ekspedisi berlanjut.');
+            fadeIn();
+          });
+        });
+        setObjective('Stasiun Nusantara — pakai terminal, sapa awaknya, keluar lewat airlock');
+        fadeIn();
+      });
+    });
+  }
+
   function updateSpace(dt) {
     const input = spaceInput();
     SG.space.update(dt, input, false);
     if (SG.space.isThrusting() !== 0 && S.fuel > 0) {
       S.fuel = Math.max(0, S.fuel - 2.4 * dt);
       if (S.fuel === 0) { addLog('Bahan bakar habis!', 'warn'); toast('BAHAN BAKAR HABIS', 2200); }
+    }
+    // The station's docking lane takes priority when the ship is on final approach.
+    const stDist = SG.space.nearestStation();
+    if (stDist < 85) {
+      setPrompt('🛰 E — Merapat & Masuk Stasiun Nusantara<small>Terminal BBM & perbaikan, awak stasiun, etalase artefak</small>');
+      if (actQueued) { startDocking(); return; }
+      return;
     }
     const near = SG.space.nearest();
     // Scooping hydrogen off the gas giant's upper atmosphere.
@@ -213,9 +275,57 @@ window.SG = window.SG || {};
     }
   }
 
+  function updateStation(dt) {
+    SG.station.update(dt, dialog ? {} : surfaceInput());
+    if (!SG.station.isExploring() || dialog) { if (!dialog) setPrompt(null); return; }
+    const hit = SG.station.nearInteract();
+    if (!hit) { setPrompt(null); return; }
+    if (hit.type === 'terminal' && hit.kind === 'fuel') {
+      setPrompt('E — Tukar 10 mineral → +40 BBM' + (S.minerals < 10 ? '<small>Mineral belum cukup (' + S.minerals + '/10)</small>' : ''));
+      if (actQueued) {
+        if (S.minerals >= 10) {
+          S.minerals -= 10;
+          S.fuel = Math.min(100, S.fuel + 40);
+          SG.audio.fuel();
+          SG.station.setLedger(stationSnapshot());
+          addLog('Terminal stasiun: 10 mineral → +40 BBM.', 'fuel');
+          toast('BBM +40 — tangki ULAR-1 terisi', 2400);
+        } else toast('Mineral belum cukup — kumpulkan dulu di planet', 2400);
+      }
+    } else if (hit.type === 'terminal' && hit.kind === 'repair') {
+      setPrompt('E — Perbaikan Bimo: 8 mineral → kapal pulih + 20 BBM' + (S.minerals < 8 ? '<small>Mineral belum cukup (' + S.minerals + '/8)</small>' : ''));
+      if (actQueued) {
+        if (S.minerals >= 8) {
+          S.minerals -= 8;
+          S.fuel = Math.min(100, S.fuel + 20);
+          SG.audio.fuel();
+          SG.station.setLedger(stationSnapshot());
+          addLog('Teknisi Bimo memperbaiki ULAR-1 — 8 mineral terpakai.', 'fuel');
+          toast('Kapal diperbaiki — BBM cadangan +20', 2400);
+        } else toast('Mineral belum cukup — kumpulkan dulu di planet', 2400);
+      }
+    } else if (hit.type === 'terminal' && hit.kind === 'mission') {
+      setPrompt('E — Terminal Misi' + (S.artifacts >= 5
+        ? '<small>Artefak ' + S.artifacts + '/7 — syarat pulang terpenuhi!</small>'
+        : '<small>Artefak ' + S.artifacts + '/7 — bawa 5 untuk menutup ekspedisi</small>'));
+      if (actQueued) {
+        if (S.artifacts >= 5) {
+          endGame(true, 'Ekspedisi Ditutup di Stasiun Nusantara!', 'Komandan Sari menandatangani berita acara: ULAR-1 pulang membawa ' + S.artifacts + ' artefak dari tujuh dunia. Skor akhir: ' + score() + ' — mineral tersisa ' + S.minerals + ', planet dikunjungi ' + S.visited.size + '/7.');
+        } else toast('Syarat belum terpenuhi — bawa minimal 5 artefak', 2600);
+      }
+    } else if (hit.type === 'npc') {
+      setPrompt('E — Bicara dengan ' + hit.npc.def.name + ' • ' + hit.npc.def.role);
+      if (actQueued) startDialog(hit.npc.def);
+    } else if (hit.type === 'airlock') {
+      setPrompt('E — Keluar stasiun (kembali ke kapal)');
+      if (actQueued) { setPrompt(null); SG.station.beginExit(); }
+    }
+  }
+
   function updateSurface(dt) {
-    SG.surface.update(dt, surfaceInput());
+    SG.surface.update(dt, dialog ? {} : surfaceInput());
     if (!SG.surface.isExploring()) { setPrompt(null); return; }
+    if (dialog) { setPrompt(null); return; }
     // Oxygen: drains on foot, refills at the ship and in the rover.
     if (SG.surface.getMode() === 'foot' && !SG.surface.o2Refilling()) {
       S.o2 = Math.max(0, S.o2 - 1.15 * dt);
@@ -224,11 +334,15 @@ window.SG = window.SG || {};
     } else {
       S.o2 = Math.min(100, S.o2 + 16 * dt);
     }
-    // Context prompts, most specific first.
+    // Context prompts, most specific first: the resident crew love a chat.
+    const npc = SG.surface.nearNpc();
     const loot = SG.surface.nearLoot();
     const nearShip = SG.surface.distToShip() < 9;
     const nearRover = SG.surface.distToRover() < 4.5;
-    if (loot) {
+    if (npc) {
+      setPrompt('E — Bicara dengan ' + npc.def.name + ' • ' + npc.def.role);
+      if (actQueued) startDialog(npc.def);
+    } else if (loot) {
       setPrompt('E — Ambil ' + loot.userData.label);
       if (actQueued) collectLoot(loot);
     } else if (SG.surface.getMode() === 'rover') {
@@ -273,7 +387,7 @@ window.SG = window.SG || {};
     c.beginPath(); c.arc(C, C, 88, 0, 7); c.stroke();
     c.beginPath(); c.arc(C, C, 58, 0, 7); c.stroke();
     c.beginPath(); c.arc(C, C, 28, 0, 7); c.stroke();
-    if (S.state === 'space' || S.state === 'landing' || S.state === 'takeoff' || S.state === 'shot' && shot === 'space') {
+    if (S.state === 'space' || S.state === 'docking' || S.state === 'landing' || S.state === 'takeoff' || S.state === 'shot' && (shot === 'space' || shot === 'station')) {
       const shipPos = SG.space.ship.position;
       const k = 88 / 1750;
       // the star
@@ -289,6 +403,14 @@ window.SG = window.SG || {};
         c.fillStyle = '#dfeaf2'; c.font = '8.5px sans-serif'; c.textAlign = 'center';
         c.fillText(p.name, x, y + 16);
       });
+      const stx = C + (SG.space.stationPos.x - shipPos.x) * k;
+      const sty = C + (SG.space.stationPos.z - shipPos.z) * k;
+      if (stx > 4 && stx < W - 4 && sty > 4 && sty < W - 4) {
+        c.fillStyle = '#6ef2a8';
+        c.fillRect(stx - 3.5, sty - 3.5, 7, 7);
+        c.fillStyle = '#dfeaf2'; c.font = '8.5px sans-serif'; c.textAlign = 'center';
+        c.fillText('STASIUN', stx, sty + 16);
+      }
       c.fillStyle = '#ffffff';
       c.beginPath(); c.moveTo(C, C - 7); c.lineTo(C - 4.5, C + 5); c.lineTo(C + 4.5, C + 5); c.closePath(); c.fill();
       el('map-label').textContent = 'PETA ORBIT';
@@ -315,6 +437,12 @@ window.SG = window.SG || {};
       showPlanet(p);
       setObjective('Terbang mendekati planet, lalu tekan E untuk mendarat');
       currentPlanet = p;
+    } else if (shot === 'station') {
+      SG.space.stageStationShot();
+      setObjective('Stasiun Nusantara — tekan E di jalur dok untuk merapat & masuk');
+    } else if (shot === 'interior') {
+      SG.station.enter({ minerals: 14, artifacts: 3, fuel: 74 }, null);
+      setObjective('Stasiun Nusantara — pakai terminal, sapa awaknya, keluar lewat airlock');
     } else {
       const idx = shot === 'rover' ? 1 : shot === 'discovery' ? 6 : 5;
       currentPlanet = SG.PLANETS[idx];
@@ -337,10 +465,14 @@ window.SG = window.SG || {};
     const dt = Math.min(clock.getDelta(), 0.08);
     // keydown handlers set actQueued / refineQueued between frames; the state updates
     // below consume them, and they are cleared at the end of this frame.
+    if (dialog && actQueued) { advanceDialog(); actQueued = false; }
     if (S.state === 'space') updateSpace(dt);
+    else if (S.state === 'docking') SG.space.update(dt, {}, false);
+    else if (S.state === 'station') updateStation(dt);
     else if (S.state === 'landing' || S.state === 'surface' || S.state === 'takeoff') updateSurface(dt);
     else if (S.state === 'shot') {
-      if (shot === 'space') SG.space.update(dt, {}, true);
+      if (shot === 'space' || shot === 'station') SG.space.update(dt, {}, true);
+      else if (shot === 'interior') SG.station.update(dt, {});
       else SG.surface.update(dt, {});
     } else if (S.state === 'title') {
       SG.space.update(dt, {}, true);
@@ -348,20 +480,22 @@ window.SG = window.SG || {};
     lookDX = 0; lookDY = 0;
     actQueued = false; refineQueued = false;
     if (S.state !== 'title') { updateHud(); drawMap(); }
-    const active = (S.state === 'landing' || S.state === 'surface' || S.state === 'takeoff' || (S.state === 'shot' && shot !== 'space'))
-      ? SG.surface : SG.space;
+    const active = (S.state === 'station' || (S.state === 'shot' && shot === 'interior'))
+      ? SG.station
+      : (S.state === 'landing' || S.state === 'surface' || S.state === 'takeoff' || (S.state === 'shot' && shot !== 'space' && shot !== 'station'))
+        ? SG.surface : SG.space;
     renderer.render(active.scene, active.camera);
   }
   frame();
 
   window.addEventListener('resize', function () {
-    [SG.space.camera, SG.surface.camera].forEach(function (cam) {
+    [SG.space.camera, SG.surface.camera, SG.station.camera].forEach(function (cam) {
       cam.aspect = window.innerWidth / window.innerHeight;
       cam.updateProjectionMatrix();
     });
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
-  [SG.space.camera, SG.surface.camera].forEach(function (cam) {
+  [SG.space.camera, SG.surface.camera, SG.station.camera].forEach(function (cam) {
     cam.aspect = window.innerWidth / window.innerHeight;
     cam.updateProjectionMatrix();
   });

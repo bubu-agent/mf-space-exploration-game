@@ -90,10 +90,11 @@ SG.world = (function () {
   }
 
   // ---- the astronaut: white suit, gold visor, backpack with two tanks, jointed limbs
-  // the surface controller swings while walking.
-  function buildAstronaut() {
+  // the surface controller swings while walking. An accent colour re-trims the suit so
+  // every NPC reads as their own person; the player keeps the expedition orange.
+  function buildAstronaut(accent) {
     const a = new THREE.Group();
-    const suit = 0xf2f4f6, trim = 0xe8622c;
+    const suit = 0xf2f4f6, trim = accent || 0xe8622c;
     const torso = box(0.78, 1.0, 0.46, suit, { roughness: 0.6 });
     torso.position.y = 1.28;
     a.add(torso);
@@ -462,11 +463,240 @@ SG.world = (function () {
     return g;
   }
 
+  // ---- a floating name label: the NPC's name and role on a soft dark pill, drawn to a
+  // canvas so it stays crisp, and parented above the figure's helmet.
+  function buildLabel(name, role, css) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(4,10,20,0.62)';
+    g.beginPath();
+    g.roundRect(56, 14, 400, 100, 26);
+    g.fill();
+    g.strokeStyle = css || 'rgba(255,255,255,0.85)';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.roundRect(56, 14, 400, 100, 26);
+    g.stroke();
+    g.textAlign = 'center';
+    g.fillStyle = '#ffffff';
+    g.font = '700 44px system-ui, sans-serif';
+    g.fillText(name, 256, 62);
+    g.font = '400 30px system-ui, sans-serif';
+    g.fillStyle = 'rgba(210,230,245,0.92)';
+    g.fillText(role, 256, 100);
+    const tex = new THREE.CanvasTexture(c);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    sp.scale.set(3.4, 0.85, 1);
+    return sp;
+  }
+
+  // ---- Stasiun Nusantara, the expedition's home station, built on the pattern of
+  // febri's ISS reference photo: a long truss spine, two great blue solar wings that
+  // sway slowly, and a cluster of cylindrical modules amidships with a docking ring
+  // facing the approach lane. It orbits above a giant blue world (added by space.js).
+  function buildStation() {
+    const st = new THREE.Group();
+    const white = { roughness: 0.42, metalness: 0.3 };
+    // Truss spine.
+    const truss = box(150, 1.6, 1.6, 0xb9c1ca, { roughness: 0.5, metalness: 0.5 });
+    st.add(truss);
+    for (let x = -70; x <= 70; x += 10) {
+      const rib = box(0.5, 2.6, 2.6, 0x8b95a1, { metalness: 0.5, roughness: 0.45 });
+      rib.position.x = x;
+      st.add(rib);
+    }
+    // Solar wings: four blue panels per end on a shared frame, swaying as one.
+    const wings = [];
+    [-1, 1].forEach(function (s) {
+      const wing = new THREE.Group();
+      wing.position.x = 62 * s;
+      for (let i = 0; i < 4; i++) {
+        const panel = box(13, 0.3, 26, 0x2b50c8, { roughness: 0.3, metalness: 0.25 });
+        panel.position.x = (i - 1.5) * 13.5 * s;
+        wing.add(panel);
+        const frame = box(13.4, 0.18, 26.4, 0xd8dde3, { roughness: 0.4, metalness: 0.4 });
+        frame.position.copy(panel.position);
+        frame.position.y = -0.22;
+        wing.add(frame);
+      }
+      st.add(wing);
+      wings.push(wing);
+    });
+    // The module cluster amidships: node, lab, cupola, tank and the docking ring.
+    const node = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 13, 18), mat(0xe8ecf0, white));
+    node.rotation.z = Math.PI / 2;
+    st.add(node);
+    const lab = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 11, 18), mat(0xd8dde3, white));
+    lab.position.set(0, -6.4, 0);
+    st.add(lab);
+    const cupola = ball(2.6, 0x9fd8ef, { roughness: 0.12, metalness: 0.1 });
+    cupola.scale.set(1, 0.72, 1);
+    cupola.position.set(0, -12.4, 0);
+    st.add(cupola);
+    const tank = ball(3.1, 0xd9a441, { roughness: 0.35, metalness: 0.55 });
+    tank.position.set(-9, 3.4, -3);
+    st.add(tank);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 15, 8), mat(0xb9c1ca, { metalness: 0.5, roughness: 0.4 }));
+    mast.position.set(6, 8, 0);
+    st.add(mast);
+    const dish = cone(2.6, 1.4, 14, 0xe8ecf0, { roughness: 0.4 });
+    dish.position.set(6, 16, 0);
+    dish.rotation.x = Math.PI;
+    st.add(dish);
+    // White radiator panels behind the cluster.
+    [-1, 1].forEach(function (s) {
+      const rad = box(10, 14, 0.3, 0xf2f4f6, { roughness: 0.55 });
+      rad.position.set(13 * s, 2, -7);
+      rad.rotation.y = 0.5 * s;
+      st.add(rad);
+    });
+    // The docking ring hangs below the node on the approach lane (+Z face).
+    const dock = new THREE.Group();
+    dock.position.set(0, -3.4, 9.5);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(2.7, 0.55, 10, 22), mat(0xe8622c, { roughness: 0.45, metalness: 0.3 }));
+    dock.add(collar);
+    const dockLight = ball(0.42, 0x6ef2a8, { emissive: 0x2bd97a, emissiveIntensity: 1.4 });
+    dockLight.position.set(0, 3.6, 0);
+    dock.add(dockLight);
+    st.add(dock);
+    // Navigation lights: red to port, green to starboard, white strobes at the tips.
+    const navs = [];
+    function nav(x, color) {
+      const n = ball(0.5, color, { emissive: color, emissiveIntensity: 1.6 });
+      n.position.set(x, 1.8, 0);
+      st.add(n);
+      navs.push(n);
+      return n;
+    }
+    nav(-76, 0xff4444); nav(76, 0x44ff88); nav(0, 0xffffff);
+    st.userData = { wings: wings, dock: dock, dockLight: dockLight, navs: navs };
+    return st;
+  }
+
+  // ---- the tools and work props of the NPC crews, one per activity. Tools ride in an
+  // astronaut's hand group; props stand on the ground where the work happens.
+  function buildNpcTool(act) {
+    const g = new THREE.Group();
+    if (act === 'mine') {
+      const handle = box(0.09, 1.05, 0.09, 0x8a6a35, {});
+      g.add(handle);
+      const head = box(0.72, 0.12, 0.12, 0xb9c1ca, { metalness: 0.6, roughness: 0.35 });
+      head.position.y = 0.5;
+      g.add(head);
+    } else if (act === 'scan') {
+      const bodyT = box(0.34, 0.5, 0.12, 0x39424e, {});
+      g.add(bodyT);
+      const scr = box(0.26, 0.34, 0.03, 0x22d3ee, { emissive: 0x22d3ee, emissiveIntensity: 0.8 });
+      scr.position.z = 0.08;
+      g.add(scr);
+    } else if (act === 'sample') {
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.62, 10),
+        mat(0xbfe8ff, { roughness: 0.15, metalness: 0.1 }));
+      g.add(tube);
+      const cap = ball(0.12, 0xe8622c, {});
+      cap.position.y = 0.34;
+      g.add(cap);
+    } else if (act === 'repair') {
+      const wrench = box(0.1, 0.55, 0.1, 0xd9a441, { metalness: 0.6, roughness: 0.3 });
+      g.add(wrench);
+      const tip = ball(0.11, 0xd9a441, { metalness: 0.6, roughness: 0.3 });
+      tip.position.y = 0.32;
+      g.add(tip);
+    } else if (act === 'garden') {
+      const bottle = box(0.2, 0.42, 0.2, 0x4ade80, { roughness: 0.4 });
+      g.add(bottle);
+      const nozzle = cone(0.09, 0.22, 8, 0x39424e, {});
+      nozzle.position.y = 0.32;
+      g.add(nozzle);
+    } else { // observe / patrol: a small beacon light in hand
+      const lamp = ball(0.14, 0xfff3b0, { emissive: 0xffedb5, emissiveIntensity: 1.2 });
+      g.add(lamp);
+    }
+    return g;
+  }
+  function buildNpcProp(act, accent) {
+    const g = new THREE.Group();
+    if (act === 'scan') {
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2;
+        const leg = box(0.09, 1.5, 0.09, 0x6a737d, { metalness: 0.5 });
+        leg.position.set(Math.cos(a) * 0.45, 0.7, Math.sin(a) * 0.45);
+        leg.rotation.set(Math.sin(a) * 0.4, 0, -Math.cos(a) * 0.4);
+        g.add(leg);
+      }
+      const head = box(0.5, 0.3, 0.5, 0x39424e, {});
+      head.position.y = 1.55;
+      g.add(head);
+      const eye = ball(0.11, 0x22d3ee, { emissive: 0x22d3ee, emissiveIntensity: 1.1 });
+      eye.position.set(0, 1.55, 0.3);
+      g.add(eye);
+      g.userData.head = head; g.userData.eye = eye;
+    } else if (act === 'repair') {
+      const unit = box(1.3, 1.7, 0.9, 0x8b95a1, { roughness: 0.5, metalness: 0.4 });
+      unit.position.y = 0.85;
+      g.add(unit);
+      const warn = ball(0.13, 0xff5544, { emissive: 0xff2211, emissiveIntensity: 1.2 });
+      warn.position.set(0, 1.95, 0);
+      g.add(warn);
+      g.userData.warn = warn;
+      const drone = new THREE.Group();
+      const db = box(0.42, 0.16, 0.42, 0x39424e, {});
+      drone.add(db);
+      const deye = ball(0.09, accent || 0x6ef2a8, { emissive: accent || 0x6ef2a8, emissiveIntensity: 1.0 });
+      deye.position.set(0, 0, 0.24);
+      drone.add(deye);
+      drone.position.set(1.3, 2.6, 0.4);
+      g.add(drone);
+      g.userData.drone = drone;
+    } else if (act === 'observe') {
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.22, 1.5, 10), mat(0xd8dde3, { metalness: 0.4, roughness: 0.3 }));
+      tube.position.set(0, 1.35, 0);
+      tube.rotation.x = 0.7;
+      g.add(tube);
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + 0.5;
+        const leg = box(0.08, 1.3, 0.08, 0x6a737d, { metalness: 0.5 });
+        leg.position.set(Math.cos(a) * 0.4, 0.6, Math.sin(a) * 0.4);
+        leg.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35);
+        g.add(leg);
+      }
+    } else if (act === 'garden') {
+      for (let i = 0; i < 3; i++) {
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.26, 0.5, 10), mat(0x8a5a3a, { roughness: 0.9 }));
+        pot.position.set((i - 1) * 0.85, 0.25, (i % 2) * 0.4);
+        g.add(pot);
+        const plant = cone(0.3, 0.85, 6, 0x5da244, { roughness: 1 });
+        plant.position.set(pot.position.x, 0.85, pot.position.z);
+        g.add(plant);
+      }
+    } else if (act === 'patrol') {
+      [-1, 1].forEach(function (s) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 1.6, 8), mat(0x6a737d, { metalness: 0.5 }));
+        post.position.set(7 * s, 0.8, 0);
+        g.add(post);
+        const lamp = ball(0.16, accent || 0xfff3b0, { emissive: accent || 0xfff3b0, emissiveIntensity: 1.1 });
+        lamp.position.set(7 * s, 1.75, 0);
+        g.add(lamp);
+      });
+    } else if (act === 'mine' || act === 'sample') {
+      for (let i = 0; i < 3; i++) {
+        const r = ball(0.3 + i * 0.12, 0x8b8378, {});
+        r.scale.y = 0.7;
+        r.position.set((i - 1) * 0.75, 0.2, 0.5 - (i % 2) * 0.5);
+        g.add(r);
+      }
+    }
+    return g;
+  }
+
   return {
     mat: mat, box: box, cone: cone, ball: ball, dotTexture: dotTexture,
     buildShip: buildShip, buildAstronaut: buildAstronaut, buildRover: buildRover,
     buildStars: buildStars, buildSkyDome: buildSkyDome,
     terrainHeight: terrainHeight, buildTerrain: buildTerrain,
-    buildFeature: buildFeature, buildLoot: buildLoot
+    buildFeature: buildFeature, buildLoot: buildLoot,
+    buildLabel: buildLabel, buildStation: buildStation,
+    buildNpcTool: buildNpcTool, buildNpcProp: buildNpcProp
   };
 })();

@@ -52,7 +52,16 @@
 
   <div id="prompt" class="hidden"></div>
   <div id="toast" class="hidden"></div>
+
+  <div id="dialog" class="hidden">
+    <div id="d-name"></div>
+    <div id="d-line"></div>
+    <div id="d-hint"></div>
+  </div>
 </div>
+
+<!-- Scene fade for docking / undocking -->
+<div id="fade"><div id="fade-text"></div></div>
 
 <!-- Title screen -->
 <div id="title">
@@ -60,7 +69,9 @@
     <div class="title-kicker">EKSPEDISI ANTARIKSA</div>
     <h1>ULAR-1</h1>
     <p class="title-sub">Tujuh exoplanet asli menunggu dijelajahi. Terbang, mendarat, turun berjalan kaki
-    atau naik rover, kumpulkan mineral dan sel bahan bakar — dan bawa pulang ketujuh artefaknya.</p>
+    atau naik rover, kumpulkan mineral dan sel bahan bakar — dan bawa pulang ketujuh artefaknya.
+    Merapatlah ke <b>Stasiun Nusantara</b> untuk mengisi BBM, memperbaiki kapal, dan menyapa awaknya —
+    dan di setiap planet, rekan-rekan astronot sedang bekerja menunggumu.</p>
     <div class="title-planets">Kepler-138d · Kepler-16b · OGLE-1195Lb · Kepler-10b · HD 189733b · Kepler-186f · Kepler-452b</div>
     <button id="btn-start">MULAI EKSPEDISI</button>
     <div class="title-keys">Keyboard + mouse · W/A/S/D terbang &amp; jalan · E aksi · seret mouse untuk melihat sekeliling</div>
@@ -83,6 +94,7 @@
 <script src="src/world.js"></script>
 <script src="src/space.js"></script>
 <script src="src/surface.js"></script>
+<script src="src/station.js"></script>
 <script src="src/game.js"></script>
 </body>
 </html>

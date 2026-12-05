@@ -15,6 +15,7 @@ SG.surface = (function () {
   let astronaut = null;
   let rover = null;
   let loots = [];
+  let npcs = [];             // the planet's resident astronaut crew
   let particles = null;      // weather points
   let dust = null;           // landing dust points
   let phase = 'idle';        // landing | disembark | explore | embark | takeoff
@@ -54,7 +55,7 @@ SG.surface = (function () {
     });
     scene.remove(group);
     group = null;
-    loots = []; bobList = []; prints.length = 0;
+    loots = []; bobList = []; npcs = []; prints.length = 0;
   }
 
   // Build a planet's surface: terrain, sky, light, scatter, landmarks, the parked ship
@@ -95,7 +96,7 @@ SG.surface = (function () {
       return { x: Math.cos(a) * d, z: Math.sin(a) * d, d: d };
     }
     // Landmark features, three kinds per planet from its record.
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 38; i++) {
       const kind = s.features[i % s.features.length];
       const f = SG.world.buildFeature(kind, s, rng);
       const pos = scatterPos(28, 300);
@@ -126,8 +127,8 @@ SG.surface = (function () {
     // crystal of this world rather than scattered markers.
     const coverGeo = new THREE.ConeGeometry(0.32, 1.1, 5);
     const coverColor = new THREE.Color(s.ground2).lerp(new THREE.Color(s.accent), 0.32);
-    const cover = new THREE.InstancedMesh(coverGeo, SG.world.mat(coverColor.getHex(), { roughness: 0.9 }), 210);
-    for (let i = 0; i < 210; i++) {
+    const cover = new THREE.InstancedMesh(coverGeo, SG.world.mat(coverColor.getHex(), { roughness: 0.9 }), 260);
+    for (let i = 0; i < 260; i++) {
       const pos = scatterPos(12, 335);
       dummy.position.set(pos.x, groundY(pos.x, pos.z) + 0.4, pos.z);
       dummy.rotation.set((rng() - 0.5) * 0.5, rng() * 3, (rng() - 0.5) * 0.5);
@@ -177,6 +178,35 @@ SG.surface = (function () {
     rover.position.set(11, groundY(11, 9), 9);
     rover.rotation.y = 0.8;
     group.add(rover);
+
+    // The resident crew: three astronaut NPCs per planet, working at their own spots
+    // between the landing clearing and the far artifact — mining, scanning, sampling,
+    // repairing, stargazing, gardening or patrolling, per the catalogue's cast list.
+    npcs = [];
+    const cast = SG.PLANET_NPCS[p.id] || [];
+    cast.forEach(function (def, ci) {
+      const pos = scatterPos(20 + ci * 14, 95 + ci * 30);
+      const fig = SG.world.buildAstronaut(def.accent);
+      fig.position.set(pos.x, groundY(pos.x, pos.z), pos.z);
+      fig.rotation.y = rng() * Math.PI * 2;
+      const label = SG.world.buildLabel(def.name, def.role, 'rgba(255,255,255,0.9)');
+      label.position.y = 2.85;
+      fig.add(label);
+      const tool = SG.world.buildNpcTool(def.act);
+      tool.position.set(0.3, -0.72, 0.12);
+      fig.userData.arms[1].add(tool);
+      group.add(fig);
+      const prop = SG.world.buildNpcProp(def.act, def.accent);
+      const pa = fig.rotation.y;
+      prop.position.set(pos.x + Math.sin(pa) * 1.6, groundY(pos.x + Math.sin(pa) * 1.6, pos.z + Math.cos(pa) * 1.6), pos.z + Math.cos(pa) * 1.6);
+      prop.rotation.y = pa;
+      group.add(prop);
+      npcs.push({
+        def: def, fig: fig, prop: prop, act: def.act,
+        home: new THREE.Vector3(pos.x, 0, pos.z), ry: pa,
+        cycle: rng() * 9, wave: 0, wp: 0, wpT: rng() * 3
+      });
+    });
 
     buildWeather(s);
     buildDust();
@@ -254,6 +284,96 @@ SG.surface = (function () {
     }
     if (!any) dust.material.opacity = Math.max(0, dust.material.opacity - dt * 0.5);
     pos.needsUpdate = true;
+  }
+
+  // ---- the resident crew at work ---------------------------------------------------
+  function swingFig(fig, t, amount) {
+    const u = fig.userData;
+    const s = Math.sin(t) * amount;
+    u.legs[0].rotation.x = s; u.legs[1].rotation.x = -s;
+    u.arms[0].rotation.x = -s * 0.8; u.arms[1].rotation.x = s * 0.8;
+  }
+  function updateNpcs(dt) {
+    npcs.forEach(function (n) {
+      const fig = n.fig;
+      const u = fig.userData;
+      const dPlayer = Math.hypot(astronaut.position.x - fig.position.x, astronaut.position.z - fig.position.z);
+      if (dPlayer < 5 && astronaut.visible && phase === 'explore') {
+        // A visitor! Stop work, turn around, wave.
+        fig.rotation.y = Math.atan2(astronaut.position.x - fig.position.x, astronaut.position.z - fig.position.z);
+        n.wave = Math.min(n.wave + dt * 3, 1);
+        u.arms[0].rotation.x = 0; u.legs[0].rotation.x = 0; u.legs[1].rotation.x = 0;
+        u.arms[1].rotation.x = 0;
+        u.arms[1].rotation.z = -2.4 - Math.sin(elapsed * 7) * 0.35 * n.wave;
+        fig.rotation.x = 0;
+        return;
+      }
+      n.wave = Math.max(n.wave - dt * 3, 0);
+      u.arms[1].rotation.z *= 0.8;
+      n.cycle += dt * 5;
+      const pu = n.prop.userData;
+      if (n.act === 'mine') {
+        u.arms[1].rotation.x = -1.9 + Math.pow(Math.max(0, Math.sin(n.cycle * 1.15)), 2) * 1.9;
+        u.arms[0].rotation.x = -0.5;
+        fig.rotation.x = 0.14 + Math.sin(n.cycle * 1.15) * 0.06;
+        if (Math.sin(n.cycle * 1.15) > 0.985) puffDust(fig.position.x + Math.sin(n.ry) * 1.6, fig.position.z + Math.cos(n.ry) * 1.6, 0.35);
+      } else if (n.act === 'scan') {
+        u.arms[1].rotation.x = -0.8;
+        if (pu.head) pu.head.rotation.y = Math.sin(elapsed * 0.9) * 1.1;
+        if (pu.eye) pu.eye.material.emissiveIntensity = 0.7 + Math.abs(Math.sin(elapsed * 2.4)) * 0.8;
+      } else if (n.act === 'sample') {
+        const bend = (Math.sin(n.cycle * 0.8) + 1) / 2;
+        fig.rotation.x = bend * 0.55;
+        u.arms[1].rotation.x = -0.6 - bend * 0.7;
+        u.arms[0].rotation.x = -0.3 - bend * 0.4;
+      } else if (n.act === 'repair') {
+        u.arms[1].rotation.x = -0.95 + Math.sin(n.cycle * 1.6) * 0.38;
+        u.arms[0].rotation.x = -0.45;
+        if (pu.warn) pu.warn.material.emissiveIntensity = (Math.sin(elapsed * 4) > 0) ? 1.5 : 0.2;
+        if (pu.drone) {
+          const da = elapsed * 1.4 + n.cycle;
+          pu.drone.position.set(1.3 + Math.cos(da) * 0.5, 2.6 + Math.sin(elapsed * 2.1) * 0.25, 0.4 + Math.sin(da) * 0.5);
+        }
+      } else if (n.act === 'observe') {
+        u.arms[1].rotation.x = (Math.sin(n.cycle * 0.3) > 0.55) ? -2.7 : -0.2;
+        u.arms[0].rotation.x = Math.sin(n.cycle * 0.4) * 0.1;
+      } else if (n.act === 'garden') {
+        u.arms[1].rotation.x = -0.75 + Math.sin(n.cycle * 1.25) * 0.2;
+        u.arms[0].rotation.x = -0.25;
+        fig.position.y = groundY(fig.position.x, fig.position.z) + Math.abs(Math.sin(n.cycle * 0.62)) * 0.04;
+      } else if (n.act === 'patrol') {
+        const dirSign = n.wp === 0 ? 1 : -1;
+        const target = new THREE.Vector3(n.home.x + Math.sin(n.ry) * 0 + dirSign * 7 * Math.cos(n.ry), 0, n.home.z + dirSign * 7 * Math.sin(n.ry) * -1);
+        // Patrol runs perpendicular-ish between the two beacons of the prop: the prop
+        // stands 1.6 m ahead; its beacons sit ±7 m along the prop's local X.
+        const bx = Math.cos(n.ry), bz = -Math.sin(n.ry);
+        target.set(n.home.x + bx * dirSign * 7, 0, n.home.z + bz * dirSign * 7);
+        const dx = target.x - fig.position.x, dz = target.z - fig.position.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 0.7) {
+          n.wpT -= dt;
+          swingFig(fig, 0, 0);
+          if (n.wpT <= 0) { n.wp = 1 - n.wp; n.wpT = 1.6 + Math.random() * 2; }
+        } else {
+          fig.position.x += dx / d * 2.3 * dt;
+          fig.position.z += dz / d * 2.3 * dt;
+          fig.position.y = groundY(fig.position.x, fig.position.z);
+          fig.rotation.y = Math.atan2(dx, dz);
+          swingFig(fig, n.cycle, 0.5);
+        }
+        return;
+      }
+      fig.rotation.y = n.ry + Math.sin(n.cycle * 0.21) * 0.14;
+    });
+  }
+  function nearNpc() {
+    if (mode !== 'foot') return null;
+    let best = null, bd = 3.6;
+    npcs.forEach(function (n) {
+      const d = Math.hypot(astronaut.position.x - n.fig.position.x, astronaut.position.z - n.fig.position.z);
+      if (d < bd) { bd = d; best = n; }
+    });
+    return best;
   }
 
   // ---- the sequences ------------------------------------------------------------
@@ -361,6 +481,7 @@ SG.surface = (function () {
       if (b.jet) { b.obj.scale.y = 1 + Math.sin(elapsed * 2.2 + b.ph) * 0.25; return; }
       b.obj.position.y = b.base + Math.sin(elapsed * 0.9 + b.ph) * 0.35;
     });
+    updateNpcs(dt);
     // Weather drift around the camera.
     if (particles) {
       const pos = particles.geometry.attributes.position;
@@ -524,6 +645,18 @@ SG.surface = (function () {
       const d = Math.hypot(o.position.x, o.position.z);
       if (d > 330) { o.position.x *= 330 / d; o.position.z *= 330 / d; }
     });
+    // The resident crew are solid: the player (and the rover) slide around them.
+    if (mode === 'foot') {
+      npcs.forEach(function (n) {
+        const dx = astronaut.position.x - n.fig.position.x;
+        const dz = astronaut.position.z - n.fig.position.z;
+        const d = Math.hypot(dx, dz);
+        if (d > 0.001 && d < 1.1) {
+          astronaut.position.x = n.fig.position.x + dx / d * 1.1;
+          astronaut.position.z = n.fig.position.z + dz / d * 1.1;
+        }
+      });
+    }
     if (mode === 'foot') astronaut.position.y = Math.max(astronaut.position.y, groundY(astronaut.position.x, astronaut.position.z));
     followCam(dt, target);
   }
@@ -593,6 +726,7 @@ SG.surface = (function () {
     beginTakeoff: beginTakeoff,
     stageShot: stageShot,
     nearLoot: nearLoot,
+    nearNpc: nearNpc,
     collect: collect,
     distToShip: distToShip,
     distToRover: distToRover,

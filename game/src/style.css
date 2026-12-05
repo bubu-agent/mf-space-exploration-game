@@ -99,3 +99,25 @@ body { font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; col
 }
 .title-card button:hover { filter: brightness(1.07); }
 .title-keys { margin-top: 16px; font-size: 12px; color: #8fa9bf; }
+
+/* The docking fade and the NPC dialog card. */
+#fade {
+  position: fixed; inset: 0; z-index: 20; background: #02040a;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.55s ease;
+}
+#fade.on { opacity: 1; pointer-events: auto; }
+#fade-text {
+  font-size: 21px; font-weight: 800; letter-spacing: 0.34em; color: #9fd8ef;
+  text-transform: uppercase; text-align: center; padding: 0 20px;
+}
+#dialog {
+  position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
+  width: min(620px, 88%); pointer-events: none;
+  background: rgba(6, 12, 22, 0.88); border: 1px solid rgba(159, 216, 239, 0.5);
+  border-radius: 14px; padding: 13px 18px 11px; backdrop-filter: blur(5px);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+}
+#d-name { font-size: 13px; font-weight: 800; letter-spacing: 0.1em; color: #ffd75e; margin-bottom: 5px; }
+#d-line { font-size: 15px; line-height: 1.55; color: #eef3f8; }
+#d-hint { margin-top: 7px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #9fd8ef; text-align: right; }
