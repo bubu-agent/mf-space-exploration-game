@@ -10,9 +10,45 @@ window.SG = window.SG || {};
   const params = new URLSearchParams(location.search);
   const shot = params.get('shot');
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+  if (THREE.ACESFilmicToneMapping) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; }
   renderer.setSize(window.innerWidth, window.innerHeight);
   document.getElementById('app').appendChild(renderer.domElement);
+
+  // ---- HD rendering: soft shadows and image-based lighting for realism ----
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  (function makeEnvironment() {
+    if (!THREE.PMREMGenerator) return;
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const g = c.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, 0, 64);
+    grad.addColorStop(0, '#9fc6ff');
+    grad.addColorStop(0.45, '#e8f2ff');
+    grad.addColorStop(0.55, '#5a6a7d');
+    grad.addColorStop(1, '#141a22');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    const envScene = new THREE.Scene();
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(50, 16, 12),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.BackSide }));
+    envScene.add(dome);
+    const sunCard = new THREE.Mesh(new THREE.PlaneGeometry(18, 18),
+      new THREE.MeshBasicMaterial({ color: 0xfff2cf }));
+    sunCard.position.set(18, 26, 12);
+    sunCard.lookAt(0, 0, 0);
+    envScene.add(sunCard);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTex = pmrem.fromScene(envScene, 0.04).texture;
+    [SG.space, SG.station, SG.surface].forEach(function (mod) {
+      if (mod && mod.scene) mod.scene.environment = envTex;
+    });
+    if (SG.world && SG.world.applyHD) {
+      if (SG.space && SG.space.scene) SG.world.applyHD(SG.space.scene);
+      if (SG.station && SG.station.scene) SG.world.applyHD(SG.station.scene);
+    }
+  })();
 
   const el = function (id) { return document.getElementById(id); };
   const hud = el('hud'), promptEl = el('prompt'), toastEl = el('toast');
@@ -137,6 +173,12 @@ window.SG = window.SG || {};
   el('btn-mute').addEventListener('click', function () { SG.audio.unlock(); toggleMute(); });
   el('vol').addEventListener('input', function (e) { SG.audio.setVolume(e.target.value / 100); });
 
+  // Mission control's voice: spoken over the radio and echoed into the log.
+  function radioSay(text) {
+    addLog('📻 Nusantara Control: ' + text);
+    SG.audio.radio(text);
+  }
+
   // ---- flow ---------------------------------------------------------------------------
   el('btn-start').addEventListener('click', function () {
     SG.audio.unlock();
@@ -147,12 +189,13 @@ window.SG = window.SG || {};
     setObjective('Fly close to a planet, then press E to land');
     addLog('The ULAR-1 expedition begins — 7 planets await.');
     addLog('Objective: bring home all seven artifacts.');
+    radioSay('ULAR-1, this is Nusantara Control. Your mission: visit all seven planets, secure the artifact on each one, then return to the station. Good hunting.');
   });
   el('btn-restart').addEventListener('click', function () { location.reload(); });
 
   function endGame(win, title, text) {
     S.state = win ? 'win' : 'over';
-    el('end-kicker').textContent = win ? 'EKSPEDISI SELESAI' : 'EKSPEDISI BERAKHIR';
+    el('end-kicker').textContent = win ? 'EXPEDITION COMPLETE' : 'EXPEDITION OVER';
     el('end-title').textContent = title;
     el('end-text').textContent = text;
     el('end').classList.remove('hidden');
@@ -170,8 +213,9 @@ window.SG = window.SG || {};
       S.visited.add(p.id);
       showPlanet(p);
       setObjective('Explore ' + p.name + ' — find its artifact: ' + p.yield.artifact);
-      addLog('Mendarat di ' + p.name + ' (' + p.kind + ').');
-      if (first) toast('Selamat datang di ' + p.name, 2400);
+      addLog('Landed on ' + p.name + ' (' + p.kind + ').');
+      if (first) toast('Welcome to ' + p.name, 2400);
+      if (first) radioSay('Touchdown on ' + p.name + ' confirmed. Explore the surface, find its artifact, and watch your oxygen.');
       SG.audio.scan();
     });
   }
@@ -184,6 +228,7 @@ window.SG = window.SG || {};
       planetPanel.classList.add('hidden');
       setObjective('Fly close to a planet, then press E to land');
       addLog('Lifted off from ' + currentPlanet.name + '.');
+      radioSay('Liftoff confirmed. Back to orbit — proceed to the next planet.');
     });
   }
 
@@ -202,6 +247,7 @@ window.SG = window.SG || {};
       SG.audio.artifact();
       toast('✦ ARTEFAK DITEMUKAN — ' + got.label + ' (' + S.artifacts + '/7)', 3400);
       addLog('Artifact: ' + got.label + ' from ' + currentPlanet.name + '.', 'artifact');
+      radioSay('Artifact ' + S.artifacts + ' of seven secured. Good work, ULAR-1.');
       if (S.artifacts >= 7) S.winT = 2.2;
     }
   }
@@ -217,6 +263,7 @@ window.SG = window.SG || {};
       SG.audio.artifact();
       fadeOut('ENTERING NUSANTARA STATION…', function () {
         S.state = 'station';
+        radioSay('Welcome back to Nusantara. Refuel, repair, then continue the mission.');
         SG.station.enter(stationSnapshot(), function () {
           fadeOut('', function () {
             SG.space.placeNearStation();
@@ -331,8 +378,13 @@ window.SG = window.SG || {};
       S.o2 = Math.max(0, S.o2 - 1.15 * dt);
       if (S.o2 === 0) { endGame(false, 'Out of Oxygen', 'The astronaut ran out of oxygen on the surface of ' + currentPlanet.name + '. Final expedition score: ' + score() + '.'); return; }
       if (S.o2 < 25 && Math.floor(S.o2) % 5 === 0) addLog('Warning: oxygen low — return to the ship or rover!', 'warn');
+      if (S.o2 < 25 && !o2RadioWarned) {
+        o2RadioWarned = true;
+        radioSay('Warning: oxygen low. Return to the ship or the rover immediately.');
+      }
     } else {
       S.o2 = Math.min(100, S.o2 + 16 * dt);
+      if (S.o2 > 45) o2RadioWarned = false;
     }
     // Context prompts, most specific first: the resident crew love a chat.
     const npc = SG.surface.nearNpc();
@@ -389,7 +441,7 @@ window.SG = window.SG || {};
     c.beginPath(); c.arc(C, C, 28, 0, 7); c.stroke();
     if (S.state === 'space' || S.state === 'docking' || S.state === 'landing' || S.state === 'takeoff' || S.state === 'shot' && (shot === 'space' || shot === 'station')) {
       const shipPos = SG.space.ship.position;
-      const k = 88 / 1750;
+      const k = 88 / 4300;
       // the star
       c.fillStyle = '#fff3b0';
       c.beginPath(); c.arc(C - shipPos.x * k, C - shipPos.z * k, 4, 0, 7); c.fill();
@@ -459,11 +511,52 @@ window.SG = window.SG || {};
   }
   if (shot) stageShot();
 
+  // ---- demo sequence: the full arrival and departure, played by the game itself ----
+  const demo = new URLSearchParams(location.search).get('demo');
+  const stepMode = new URLSearchParams(location.search).get('step') === '1';
+  let demoWait = -1;
+  let frameAmbKey = 'none';
+  let o2RadioWarned = false;
+  if (stepMode) window.__frames = [];
+  if (demo === 'jetpack') {
+    el('title').classList.add('hidden');
+    hud.classList.remove('hidden');
+    S.fuel = 74; S.o2 = 91; S.minerals = 14; S.artifacts = 3;
+    currentPlanet = SG.PLANETS[5];
+    S.visited.add(currentPlanet.id);
+    SG.surface.load(currentPlanet);
+    SG.surface.stageShot('surface');
+    showPlanet(currentPlanet);
+    setObjective('Explore ' + currentPlanet.name + ' — find its artifact: ' + currentPlanet.yield.artifact);
+    S.state = 'surface';
+    keys.Space = true;
+  }
+  if (demo === 'sequence') {
+    el('title').classList.add('hidden');
+    hud.classList.remove('hidden');
+    S.fuel = 74; S.o2 = 91; S.minerals = 14; S.artifacts = 3;
+    currentPlanet = SG.PLANETS[5];
+    S.visited.add(currentPlanet.id);
+    S.state = 'landing';
+    SG.surface.load(currentPlanet);
+    showPlanet(currentPlanet);
+    setObjective('Explore ' + currentPlanet.name + ' — find its artifact: ' + currentPlanet.yield.artifact);
+    SG.surface.beginLanding(function () {
+      S.state = 'surface';
+      if (stepMode) demoWait = 0;
+      else setTimeout(function () { tryTakeoff(); }, 2800);
+    });
+  }
+
   // ---- main loop -----------------------------------------------------------------------------------
   const clock = new THREE.Clock();
   function frame() {
     requestAnimationFrame(frame);
-    const dt = Math.min(clock.getDelta(), 0.08);
+    const dt = stepMode ? 1 / 30 : Math.min(clock.getDelta(), 0.08);
+    if (demoWait >= 0) {
+      demoWait += dt;
+      if (demoWait > 2.8) { demoWait = -1; tryTakeoff(); }
+    }
     // keydown handlers set actQueued / refineQueued between frames; the state updates
     // below consume them, and they are cleared at the end of this frame.
     if (dialog && actQueued) { advanceDialog(); actQueued = false; }
@@ -485,7 +578,16 @@ window.SG = window.SG || {};
       ? SG.station
       : (S.state === 'landing' || S.state === 'surface' || S.state === 'takeoff' || (S.state === 'shot' && shot !== 'space' && shot !== 'station'))
         ? SG.surface : SG.space;
+    const wantAmb = S.state === 'surface' ? 'wind' : (S.state === 'station' ? 'station' : 'none');
+    if (wantAmb !== frameAmbKey) {
+      frameAmbKey = wantAmb;
+      const w = currentPlanet && currentPlanet.surface ? currentPlanet.surface.weather : null;
+      SG.audio.setAmbience(wantAmb, w === 'glassrain' ? 0.95 : w === 'ash' ? 0.8 : w === 'snow' ? 0.35 : 0.5);
+    }
     renderer.render(active.scene, active.camera);
+    if (stepMode && window.__frames && window.__frames.length < 560) {
+      window.__frames.push(renderer.domElement.toDataURL('image/jpeg', 0.72));
+    }
   }
   frame();
 

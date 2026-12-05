@@ -27,6 +27,7 @@ SG.surface = (function () {
   let walkCycle = 0;
   let o2refill = false;
   let bobList = [];
+  let sporeField = null;
   let shake = 0;
   let elapsed = 0;
   const prints = [];         // footprints and tyre tracks, fading
@@ -36,7 +37,18 @@ SG.surface = (function () {
   const hemi = new THREE.HemisphereLight(0xcfe4ff, 0x33402a, 0.95);
   scene.add(hemi);
   const sunLight = new THREE.DirectionalLight(0xffffff, 1.2);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.camera.left = -58;
+  sunLight.shadow.camera.right = 58;
+  sunLight.shadow.camera.top = 58;
+  sunLight.shadow.camera.bottom = -58;
+  sunLight.shadow.camera.near = 10;
+  sunLight.shadow.camera.far = 240;
+  sunLight.shadow.bias = -0.0004;
+  sunLight.shadow.normalBias = 0.03;
   scene.add(sunLight);
+  scene.add(sunLight.target);
   scene.add(new THREE.AmbientLight(0xffffff, 0.2));
 
   function groundY(x, z) { return SG.world.terrainHeight(x, z, planetIndex() + 3); }
@@ -55,7 +67,7 @@ SG.surface = (function () {
     });
     scene.remove(group);
     group = null;
-    loots = []; bobList = []; npcs = []; prints.length = 0;
+    loots = []; bobList = []; npcs = []; prints.length = 0; sporeField = null;
   }
 
   // Build a planet's surface: terrain, sky, light, scatter, landmarks, the parked ship
@@ -68,6 +80,7 @@ SG.surface = (function () {
     const rng = SG.makeRng(1000 + idx * 77);
     group = new THREE.Group();
     scene.add(group);
+    SG.world.applyHD(group);
     scene.fog = new THREE.Fog(s.fog, 210, 900);
     hemi.color.set(s.skyMid); hemi.groundColor.set(s.ground);
     sunLight.color.set(s.sun);
@@ -95,28 +108,99 @@ SG.surface = (function () {
       const d = minR + Math.pow(rng(), 0.7) * (maxR - minR);
       return { x: Math.cos(a) * d, z: Math.sin(a) * d, d: d };
     }
-    // Landmark features, three kinds per planet from its record.
-    for (let i = 0; i < 38; i++) {
+    // Landmark features, three kinds per planet from its record. The first ten
+    // always land in a near ring around the clearing, so the view from the
+    // rocket is full of this world's shapes, never an empty field.
+    for (let i = 0; i < 88; i++) {
       const kind = s.features[i % s.features.length];
       const f = SG.world.buildFeature(kind, s, rng);
-      const pos = scatterPos(28, 300);
+      const pos = i < 10 ? scatterPos(17, 52) : scatterPos(28, 300);
       f.position.set(pos.x, groundY(pos.x, pos.z) - 0.2, pos.z);
       f.rotation.y = rng() * Math.PI * 2;
-      const sc = 0.8 + rng() * 0.9;
+      const sc = i < 10 ? 1.25 + rng() * 0.75 : 0.8 + rng() * 0.9;
       f.scale.set(sc, sc, sc);
       group.add(f);
       if (f.userData.floats) bobList.push({ obj: f.userData.floats, base: f.userData.floats.position.y, ph: rng() * 6 });
       if (f.userData.jet) bobList.push({ obj: f.userData.jet, base: 3.0, ph: rng() * 6, jet: true });
     }
+    // Hero landmarks: three GIANT specimens of this world's own features,
+    // visible from the landing clearing as destinations on the horizon.
+    for (let hi = 0; hi < 3; hi++) {
+      const hf = SG.world.buildFeature(s.features[hi % s.features.length], s, rng);
+      const hp = scatterPos(55, 150);
+      hf.position.set(hp.x, groundY(hp.x, hp.z) - 0.4, hp.z);
+      hf.rotation.y = rng() * Math.PI * 2;
+      const hs = 3.6 + rng() * 2.4;
+      hf.scale.set(hs, hs, hs);
+      group.add(hf);
+    }
+    // Near-field dressing: a ring of medium specimens just outside the
+    // clearing, so the first view on foot is framed by this world's shapes.
+    for (let ni = 0; ni < 9; ni++) {
+      const nf = SG.world.buildFeature(s.features[ni % s.features.length], s, rng);
+      const np = scatterPos(13, 30);
+      nf.position.set(np.x, groundY(np.x, np.z) - 0.2, np.z);
+      nf.rotation.y = rng() * Math.PI * 2;
+      const ns = 1.5 + rng() * 0.9;
+      nf.scale.set(ns, ns, ns);
+      group.add(nf);
+      if (nf.userData.floats) bobList.push({ obj: nf.userData.floats, base: nf.userData.floats.position.y, ph: rng() * 6 });
+    }
+    // Ground patches: soft meadows of the planet's second tone, so the ground
+    // itself has places and texture instead of one flat wash.
+    const patchGeo = new THREE.CircleGeometry(1, 20);
+    const patchMat = SG.world.mat(s.ground2, { roughness: 1 });
+    for (let pi = 0; pi < 30; pi++) {
+      const pp = scatterPos(10, 300);
+      const patch = new THREE.Mesh(patchGeo, patchMat);
+      patch.rotation.x = -Math.PI / 2;
+      patch.position.set(pp.x, groundY(pp.x, pp.z) + 0.06, pp.z);
+      const ps = 2.5 + rng() * 4.5;
+      patch.scale.set(ps, ps * (0.6 + rng() * 0.5), 1);
+      group.add(patch);
+    }
+    // Drifting spores: the air itself is alive with this world's motes.
+    const sporeCount = 240;
+    const sporePos = new Float32Array(sporeCount * 3);
+    for (let si = 0; si < sporeCount; si++) {
+      const sa = rng() * Math.PI * 2;
+      const sd = 6 + rng() * 130;
+      sporePos[si * 3] = Math.cos(sa) * sd;
+      sporePos[si * 3 + 1] = 0.5 + rng() * 9;
+      sporePos[si * 3 + 2] = Math.sin(sa) * sd;
+    }
+    const sporeGeo = new THREE.BufferGeometry();
+    sporeGeo.setAttribute('position', new THREE.BufferAttribute(sporePos, 3));
+    const sporeTex = (function () {
+      const c = document.createElement('canvas');
+      c.width = c.height = 64;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.4, 'rgba(255,255,255,0.5)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(c);
+    })();
+    const sporeMat = new THREE.PointsMaterial({
+      color: new THREE.Color(s.accent).lerp(new THREE.Color(0xffffff), 0.45),
+      size: 0.5, map: sporeTex, transparent: true, opacity: 0.8,
+      blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
+    });
+    const spores = new THREE.Points(sporeGeo, sporeMat);
+    group.add(spores);
+    sporeField = spores;
+
     // Rocks: one instanced mesh, many shapes.
     const rockGeo = new THREE.DodecahedronGeometry(1, 0);
-    const rocks = new THREE.InstancedMesh(rockGeo, SG.world.mat(s.rock, { roughness: 1 }), 150);
+    const rocks = new THREE.InstancedMesh(rockGeo, SG.world.mat(s.rock, { roughness: 1 }), 300);
     const dummy = new THREE.Object3D();
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < 300; i++) {
       const pos = scatterPos(16, 330);
       dummy.position.set(pos.x, groundY(pos.x, pos.z) + 0.1, pos.z);
       dummy.rotation.set(rng() * 3, rng() * 3, rng() * 3);
-      const sc = 0.3 + Math.pow(rng(), 2) * 2.6;
+      const sc = 0.4 + Math.pow(rng(), 2) * 3.2;
       dummy.scale.set(sc, sc * (0.55 + rng() * 0.6), sc);
       dummy.updateMatrix();
       rocks.setMatrixAt(i, dummy.matrix);
@@ -126,14 +210,14 @@ SG.surface = (function () {
     // colour blends the ground tone with the planet's accent, so they read as growth or
     // crystal of this world rather than scattered markers.
     const coverGeo = new THREE.ConeGeometry(0.32, 1.1, 5);
-    const coverColor = new THREE.Color(s.ground2).lerp(new THREE.Color(s.accent), 0.32);
-    const cover = new THREE.InstancedMesh(coverGeo, SG.world.mat(coverColor.getHex(), { roughness: 0.9 }), 260);
-    for (let i = 0; i < 260; i++) {
+    const coverColor = new THREE.Color(s.ground2).lerp(new THREE.Color(s.accent), 0.5);
+    const cover = new THREE.InstancedMesh(coverGeo, SG.world.mat(coverColor.getHex(), { roughness: 0.9 }), 540);
+    for (let i = 0; i < 540; i++) {
       const pos = scatterPos(12, 335);
       dummy.position.set(pos.x, groundY(pos.x, pos.z) + 0.4, pos.z);
       dummy.rotation.set((rng() - 0.5) * 0.5, rng() * 3, (rng() - 0.5) * 0.5);
-      const sc = 0.6 + rng() * 1.5;
-      dummy.scale.set(sc, sc, sc);
+      const sc = 0.8 + rng() * 1.7;
+      dummy.scale.set(sc, sc * 1.5, sc);
       dummy.updateMatrix();
       cover.setMatrixAt(i, dummy.matrix);
     }
@@ -150,6 +234,38 @@ SG.surface = (function () {
       ruin.add(stone);
     }
     group.add(ruin);
+    // Grove clusters: four tight stands of this world's features, so crossing
+    // the map means walking through forests and fields, not past lone props.
+    for (let ci = 0; ci < 4; ci++) {
+      const cc = scatterPos(55, 200);
+      for (let gi = 0; gi < 6; gi++) {
+        const kind = s.features[(ci + gi) % s.features.length];
+        const f = SG.world.buildFeature(kind, s, rng);
+        const ga = rng() * Math.PI * 2;
+        const gd = 3 + rng() * 8;
+        const gx = cc.x + Math.cos(ga) * gd;
+        const gz = cc.z + Math.sin(ga) * gd;
+        f.position.set(gx, groundY(gx, gz) - 0.2, gz);
+        f.rotation.y = rng() * Math.PI * 2;
+        const gsc = 0.9 + rng() * 0.8;
+        f.scale.set(gsc, gsc, gsc);
+        group.add(f);
+        if (f.userData.floats) bobList.push({ obj: f.userData.floats, base: f.userData.floats.position.y, ph: rng() * 6 });
+        if (f.userData.jet) bobList.push({ obj: f.userData.jet, base: 3.0, ph: rng() * 6, jet: true });
+      }
+    }
+    // A second, older ruin on the far side of the map.
+    const ruin2 = new THREE.Group();
+    const rp2 = scatterPos(130, 230);
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const stone = SG.world.box(0.9, 1.4 + rng() * 1.8, 0.65, s.rock, {});
+      stone.position.set(rp2.x + Math.cos(a) * 8, groundY(rp2.x, rp2.z) + 0.7, rp2.z + Math.sin(a) * 8);
+      stone.rotation.y = -a;
+      stone.rotation.z = (rng() - 0.5) * 0.3;
+      ruin2.add(stone);
+    }
+    group.add(ruin2);
 
     // Loot: the catalogue's minerals and fuel cells, and the planet's one artifact,
     // which always waits far out so reaching it means crossing the map.
@@ -164,7 +280,19 @@ SG.surface = (function () {
     }
     for (let i = 0; i < p.yield.minerals; i++) placeLoot('mineral', 30, 260);
     for (let i = 0; i < p.yield.fuelCells; i++) placeLoot('fuelcell', 40, 280);
-    placeLoot('artifact', 190, 300);
+    const artifactMesh = placeLoot('artifact', 190, 300);
+    // The artifact waits inside a ring of this world's tallest features: a
+    // place that looks like a site, not a lone pickup in an empty field.
+    for (let ri = 0; ri < 5; ri++) {
+      const ra = (ri / 5) * Math.PI * 2 + 0.4;
+      const rx = artifactMesh.position.x + Math.cos(ra) * 9;
+      const rz = artifactMesh.position.z + Math.sin(ra) * 9;
+      const rf = SG.world.buildFeature(s.features[ri % s.features.length], s, rng);
+      rf.position.set(rx, groundY(rx, rz) - 0.2, rz);
+      rf.rotation.y = rng() * Math.PI * 2;
+      rf.scale.set(1.5, 1.5, 1.5);
+      group.add(rf);
+    }
 
     // The ship parks in the clearing, nose swung -0.7 rad; the rover waits beside it.
     ship = SG.world.buildShip();
@@ -381,7 +509,9 @@ SG.surface = (function () {
     onReady = cb;
     phase = 'landing';
     phaseT = 0;
-    ship.position.set(0, 130, 0);
+    // The approach is a glide, not an elevator drop: the ship comes in high,
+    // offset and angled, and settles onto the clearing as it descends.
+    ship.position.set(-30, 128, -22);
     ship.rotation.set(0, -0.7, 0);
     astronaut.visible = false;
     setHatch(0);
@@ -394,12 +524,17 @@ SG.surface = (function () {
     u.cabinLight.material.opacity = 0.85 * open01;
   }
   function hatchWorld() {
-    return ship.localToWorld(new THREE.Vector3(2.6, 0.2, 1.2));
+    // The hatch sill itself: the astronaut starts his exit standing in the
+    // doorway, not at the bottom of the ramp.
+    return ship.localToWorld(new THREE.Vector3(2.05, 1.5, 0.5));
+  }
+  function rampFoot() {
+    return ship.localToWorld(new THREE.Vector3(3.4, 0.1, 0.55));
   }
   function spawnPoint() {
     return ship.localToWorld(new THREE.Vector3(6.4, 0, 3.4));
   }
-  let walkFrom = null, walkTo = null;
+  let walkFrom = null, walkTo = null, walkMid = null;
   function beginDisembark() {
     phase = 'disembark';
     phaseT = 0;
@@ -407,6 +542,8 @@ SG.surface = (function () {
     astronaut.position.copy(start);
     astronaut.visible = true;
     walkFrom = start.clone();
+    walkMid = rampFoot();
+    walkMid.y = groundY(walkMid.x, walkMid.z);
     walkTo = spawnPoint();
     walkTo.y = groundY(walkTo.x, walkTo.z);
   }
@@ -416,6 +553,8 @@ SG.surface = (function () {
     phase = 'embark';
     phaseT = 0;
     walkFrom = astronaut.position.clone();
+    walkMid = rampFoot();
+    walkMid.y = groundY(walkMid.x, walkMid.z);
     walkTo = hatchWorld();
   }
 
@@ -481,6 +620,16 @@ SG.surface = (function () {
       if (b.jet) { b.obj.scale.y = 1 + Math.sin(elapsed * 2.2 + b.ph) * 0.25; return; }
       b.obj.position.y = b.base + Math.sin(elapsed * 0.9 + b.ph) * 0.35;
     });
+    if (sporeField) {
+      sporeField.rotation.y = elapsed * 0.014;
+      sporeField.position.y = Math.sin(elapsed * 0.24) * 0.5;
+    }
+    // The shadow camera follows whoever the player controls, so shadows stay
+    // crisp anywhere on the planet instead of only near the landing site.
+    const sunFocus = (mode === 'rover' && rover) ? rover.position : astronaut.position;
+    sunLight.position.set(sunFocus.x + 48, 69, sunFocus.z + 32);
+    sunLight.target.position.set(sunFocus.x, 0, sunFocus.z);
+    sunLight.target.updateMatrixWorld();
     updateNpcs(dt);
     // Weather drift around the camera.
     if (particles) {
@@ -509,7 +658,7 @@ SG.surface = (function () {
     if (phase === 'landing') {
       const u = Math.min(phaseT / 3.4, 1);
       const ease = 1 - Math.pow(1 - u, 2.2);
-      ship.position.y = 130 * (1 - ease);
+      ship.position.set(-30 * (1 - ease), 128 * (1 - ease), -22 * (1 - ease));
       ship.rotation.z = Math.sin(elapsed * 1.7) * 0.03 * (1 - u);
       ship.rotation.x = Math.cos(elapsed * 1.3) * 0.025 * (1 - u);
       const glowS = 0.8 + u * 1.6;
@@ -538,17 +687,35 @@ SG.surface = (function () {
       const dur = 2.6;
       const u = Math.min(phaseT / dur, 1);
       const e = u * u * (3 - 2 * u);
-      astronaut.position.lerpVectors(walkFrom, walkTo, e);
-      const gyHere = groundY(astronaut.position.x, astronaut.position.z);
+      // Two-leg path through the ramp foot: out of the door and down the ramp
+      // first (the first 36%), then across the ground to the clearing — and
+      // the same path reversed on the way back in.
+      const SPLIT = 0.36;
       if (phase === 'disembark') {
-        // Down the ramp: height eases from the hatch sill to the ground early in the walk.
-        astronaut.position.y = THREE.MathUtils.lerp(walkFrom.y, gyHere, Math.min(1, e * 1.6));
+        if (e < SPLIT) {
+          const k = e / SPLIT;
+          astronaut.position.lerpVectors(walkFrom, walkMid, k * k * (3 - 2 * k));
+        } else {
+          const k = (e - SPLIT) / (1 - SPLIT);
+          astronaut.position.lerpVectors(walkMid, walkTo, k);
+          astronaut.position.y = groundY(astronaut.position.x, astronaut.position.z);
+        }
+        astronaut.rotation.y = Math.atan2(
+          (e < SPLIT ? walkMid.x : walkTo.x) - astronaut.position.x,
+          (e < SPLIT ? walkMid.z : walkTo.z) - astronaut.position.z);
       } else {
-        // Back up the ramp at the end of the walk, then the hatch takes him.
-        const up = THREE.MathUtils.smoothstep(e, 0.72, 1);
-        astronaut.position.y = THREE.MathUtils.lerp(gyHere, walkTo.y, up);
+        if (e < 1 - SPLIT) {
+          const k = e / (1 - SPLIT);
+          astronaut.position.lerpVectors(walkFrom, walkMid, k);
+          astronaut.position.y = groundY(astronaut.position.x, astronaut.position.z);
+        } else {
+          const k = (e - (1 - SPLIT)) / SPLIT;
+          astronaut.position.lerpVectors(walkMid, walkTo, k * k * (3 - 2 * k));
+        }
+        astronaut.rotation.y = Math.atan2(
+          (e < 1 - SPLIT ? walkMid.x : walkTo.x) - astronaut.position.x,
+          (e < 1 - SPLIT ? walkMid.z : walkTo.z) - astronaut.position.z);
       }
-      astronaut.rotation.y = Math.atan2(walkTo.x - walkFrom.x, walkTo.z - walkFrom.z);
       walkCycle += dt * 7;
       swingLimbs(walkCycle, 0.5);
       if (u >= 1) {
@@ -577,6 +744,11 @@ SG.surface = (function () {
       const u = Math.min(phaseT / 3.2, 1);
       const ease = u * u;
       ship.position.y = 130 * ease;
+      // Once she is clear of the dust she noses onto her heading and banks away.
+      const drift = Math.pow(Math.max(0, u - 0.45) / 0.55, 2) * 60;
+      ship.position.x = Math.sin(-0.7) * drift;
+      ship.position.z = Math.cos(-0.7) * drift;
+      ship.rotation.z = -0.16 * Math.max(0, u - 0.45) / 0.55;
       ship.userData.glows.forEach(function (gl) { gl.scale.set(1.8, 1.8, 1); gl.material.opacity = 0.95; });
       if (u < 0.3) puffDust(0, 0, 1 - u);
       orbitCam(dt, new THREE.Vector3(0, 3, 0), 19, 6);
@@ -608,14 +780,38 @@ SG.surface = (function () {
           printTimer = 0.34;
         }
       }
-      // Jetpack: hold Space to climb (capped a few metres up), release to settle back.
+      // Jetpack: hold Space to burn — real flight, like the flagship build.
+      // Strong climb to a high ceiling, flame cones under the backpack, and a
+      // tucked flying pose; release and gravity settles him back down.
       const gyF = groundY(astronaut.position.x, astronaut.position.z);
-      if (input.jump) vy = 6.5;
-      else vy -= 22 * dt;
+      const flames = astronaut.userData.flames || [];
+      if (input.jump) {
+        vy = Math.min(vy + 30 * dt, 9.5);
+        flames.forEach(function (fl, fi) {
+          fl.visible = true;
+          const flick = 0.85 + Math.sin(elapsed * 41 + fi * 2.1) * 0.25;
+          fl.scale.set(flick, flick * (1 + Math.sin(elapsed * 37 + fi) * 0.12), flick);
+        });
+      } else {
+        vy -= 17 * dt;
+        flames.forEach(function (fl) { fl.visible = false; });
+      }
+      vy = Math.max(vy, -15);
       astronaut.position.y += vy * dt;
-      if (astronaut.position.y > gyF + 4.2) { astronaut.position.y = gyF + 4.2; vy = Math.min(vy, 0); }
+      const ceiling = gyF + 26;
+      if (astronaut.position.y > ceiling) { astronaut.position.y = ceiling; vy = Math.min(vy, 0); }
       if (astronaut.position.y <= gyF) { astronaut.position.y = gyF; vy = 0; }
-      swingLimbs(walkCycle, moving ? 0.55 : 0);
+      const airborne = astronaut.position.y > gyF + 0.25;
+      if (airborne) {
+        const uu = astronaut.userData;
+        uu.legs.forEach(function (l) { l.rotation.x = 0.38; });
+        uu.arms.forEach(function (am) { am.rotation.x = -0.3; am.rotation.z = 0.25; });
+        astronaut.rotation.x = moving ? 0.14 : 0.05;
+      } else {
+        astronaut.rotation.x = 0;
+        astronaut.userData.arms.forEach(function (am) { am.rotation.z = 0; });
+        swingLimbs(walkCycle, moving ? 0.55 : 0);
+      }
       o2refill = distToShip() < 9;
     } else {
       const speed = (input.forward ? 1 : 0) - (input.back ? 1 : 0);
@@ -695,10 +891,10 @@ SG.surface = (function () {
     astronaut.visible = true;
     if (kind === 'rover') {
       mode = 'rover';
-      rover.position.set(16, groundY(16, 20), 20);
+      rover.position.set(10, groundY(10, 12), 12);
       rover.rotation.y = 2.4;
       astronaut.position.copy(rover.position);
-      camYaw = 2.2; camPitch = 0.3;
+      camYaw = -0.6; camPitch = 0.28;
       followCam(10, rover);
     } else if (kind === 'discovery') {
       mode = 'foot';

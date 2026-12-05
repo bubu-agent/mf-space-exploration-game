@@ -28,7 +28,7 @@ SG.PLANETS = [
     id: 'kepler-138d', name: 'Kepler-138d', kind: 'Ocean',
     tagline: 'Planet air — samudra global di bawah langit pirus.',
     fact: 'Its density is so low that astronomers suspect its surface is covered by an ocean hundreds of kilometres deep.',
-    orbit: { angle: 0.35, dist: 620 },
+    orbit: { angle: 0.35, dist: 1600 },
     body: { radius: 46, color: 0x2e7fc2, band: 0x9fd8e8, ring: false },
     surface: {
       ground: 0x2f6f8f, ground2: 0x49a6b8, rock: 0x7d8b93, accent: 0xffd9a0,
@@ -42,7 +42,7 @@ SG.PLANETS = [
     id: 'kepler-16b', name: 'Kepler-16b', kind: 'Binary Desert',
     tagline: 'Dua matahari terbenam di atas gurun berbatu.',
     fact: 'This planet orbits two stars at once — double shadows and double sunsets, a real-life Tatooine.',
-    orbit: { angle: 1.25, dist: 880 },
+    orbit: { angle: 1.25, dist: 2300 },
     body: { radius: 52, color: 0xc98d4b, band: 0xe8c88f, ring: false },
     surface: {
       ground: 0xb98a52, ground2: 0x8a5f33, rock: 0x6e4f30, accent: 0xffca7a,
@@ -56,7 +56,7 @@ SG.PLANETS = [
     id: 'ogle-1195lb', name: 'OGLE-1195Lb', kind: 'Ice',
     tagline: 'Dunia es di tepi zona layak huni, diterangi bintang katai merah redup.',
     fact: 'An Earth-sized ice planet found by gravitational microlensing, orbiting a very faint dwarf star 13,000 light-years away.',
-    orbit: { angle: 2.2, dist: 1150 },
+    orbit: { angle: 2.2, dist: 3000 },
     body: { radius: 40, color: 0xdfeef5, band: 0xa9c8dd, ring: false },
     surface: {
       ground: 0xcfe0ea, ground2: 0x9db8cc, rock: 0x7d99ad, accent: 0xbfe8ff,
@@ -70,7 +70,7 @@ SG.PLANETS = [
     id: 'kepler-10b', name: 'Kepler-10b', kind: 'Lava',
     tagline: 'Planet lava pertama yang terkonfirmasi — siang abadi di atas lautan magma.',
     fact: 'It orbits so close to its star that its year lasts only 20 hours; its day side is an ocean of molten lava.',
-    orbit: { angle: 3.15, dist: 760 },
+    orbit: { angle: 3.15, dist: 2000 },
     body: { radius: 38, color: 0x54260f, band: 0xff7a26, ring: false },
     surface: {
       ground: 0x2e1a12, ground2: 0x4a2417, rock: 0x1c100b, accent: 0xff8c3a,
@@ -84,7 +84,7 @@ SG.PLANETS = [
     id: 'hd-189733b', name: 'HD 189733b', kind: 'Gas Giant',
     tagline: 'Raksasa biru kobalt tempat hujan kaca turun menyamping.',
     fact: 'A deep-blue hot Jupiter; its 8,700 km/h winds carry silicate rain — shards of glass flying sideways.',
-    orbit: { angle: 4.1, dist: 1420 },
+    orbit: { angle: 4.1, dist: 3700 },
     body: { radius: 96, color: 0x2456c8, band: 0x7fa8ff, ring: false },
     surface: {
       ground: 0x39508f, ground2: 0x5d7fc0, rock: 0x2c4476, accent: 0xa8ccff,
@@ -98,7 +98,7 @@ SG.PLANETS = [
     id: 'kepler-186f', name: 'Kepler-186f', kind: 'Forest',
     tagline: 'Sepupu Bumi di zona layak huni — hutan merah di bawah matahari katai.',
     fact: 'The first Earth-sized planet in another star habitable zone; its light pushes photosynthesis toward the red.',
-    orbit: { angle: 5.05, dist: 1020 },
+    orbit: { angle: 5.05, dist: 2650 },
     body: { radius: 44, color: 0x3f7a3a, band: 0x86b86a, ring: false },
     surface: {
       ground: 0x39512e, ground2: 0x5d7a3a, rock: 0x5a5148, accent: 0xff9d7a,
@@ -112,7 +112,7 @@ SG.PLANETS = [
     id: 'kepler-452b', name: 'Kepler-452b', kind: 'Crystal',
     tagline: 'Sepupu tertua Bumi — dataran kristal di bawah bintang mirip Matahari.',
     fact: 'It orbits a star much like the Sun every 385 days; at 6 billion years old, it is older than our solar system.',
-    orbit: { angle: 5.95, dist: 1280 },
+    orbit: { angle: 5.95, dist: 3350 },
     body: { radius: 48, color: 0x8a6fd6, band: 0xd0bfff, ring: true },
     surface: {
       ground: 0x4a3f6e, ground2: 0x6e5d9e, rock: 0x3a2f56, accent: 0xd0bfff,
@@ -138,101 +138,101 @@ SG.LOOT = {
 SG.PLANET_NPCS = {
   'kepler-138d': [
           { name:'Nadia', role:'Ocean Researcher', act:'sample', accent:0x38bdf8, css:'rgba(56,189,248,.95)', lines:[
-            'Sampel air dari genangan ini asinnya pas — samudra global Kepler-138d memang tidak punya daratan sama sekali, yang kita pijak ini atol pasir langka.',
-            'Artefak di planet ini terdeteksi dari bawah permukaan. Ikuti panah penunjuk objek di HUD-mu, Kapten — jangan sampai kelewatan.',
-            'Hujan di sini hampir tidak pernah berhenti. Untung baju antariksa kita kedap — sampel saya tetap kering di dalam tabung.' ] },
+            'The water samples from this pool are perfectly salty — Kepler-138d’s global ocean has no land at all; this rare sand atoll is the only ground we have.',
+            'The artifact on this planet is detected from beneath the surface. Follow the objective arrow on your HUD, Captain — don’t miss it.',
+            'It almost never stops raining here. Good thing our suits are sealed — my samples stay dry inside their tubes.' ] },
           { name:'Bima', role:'Buoy Technician', act:'repair', accent:0xf59e0b, css:'rgba(245,158,11,.95)', lines:[
-            'Pelampung sensor ini saya perbaiki — dia yang memantau pasang samudra dan cuaca hujan buat pangkalan.',
-            'Kristal energi biru di pantai itu bisa mengisi bahan bakar pesawatmu, Kapten. Ambil saja, stoknya tumbuh lagi kok.',
-            'Kalau ombak lagi tinggi, mending jelajah pakai rover. Jalan kaki di pasir basah itu berat, percaya sama saya.' ] },
+            'I’m repairing this sensor buoy — it monitors the ocean tides and the rain weather for the base.',
+            'Those blue energy crystals on the beach can refuel your ship, Captain. Take some — the stock grows back.',
+            'When the waves are high, better explore by rover. Walking on wet sand is heavy going, trust me.' ] },
           { name:'Sinta', role:'Coast Surveyor', act:'patrol', accent:0x4ade80, css:'rgba(74,222,128,.95)', lines:[
-            'Saya patroli memutari atol ini tiap jam — memastikan tidak ada bongkahan mineral yang hanyut terbawa arus.',
-            'Bongkahan mineral di planet samudra biasanya berkumpul tidak jauh dari garis pantai. Cek HUD mineralmu, Kapten.',
-            'Langit Kepler-138d itu birunya beda — pantulan samudra globalnya sampai ke atmosfer. Indah, tapi jangan lupa misi!' ] }
+            'I patrol around this atoll every hour — making sure no mineral chunks drift away with the current.',
+            'Minerals on an ocean planet usually gather not far from the shoreline. Check your mineral HUD, Captain.',
+            'Kepler-138d’s sky is a different blue — the reflection of its global ocean reaches the atmosphere. Beautiful, but don’t forget the mission!' ] }
         ],
   'kepler-16b': [
           { name:'Joko', role:'Iron Sand Miner', act:'mine', accent:0xf59e0b, css:'rgba(245,158,11,.95)', lines:[
-            'Pasir Kepler-16b ini kaya besi — sekali ayun beliung dapat bongkahan bagus. Tambang di sini stoknya paling melimpah, Kapten!',
-            'Panasnya 57 derajat di luar sana. Untung pendingin baju ini setia — jangan kelamaan diam di bawah dua matahari itu.',
-            'Artefak planet ini terkubur di sektor berbukit. Panah penunjuk di HUD-mu tidak pernah bohong, ikuti saja.' ] },
+            'Kepler-16b’s sand is rich in iron — one swing of the pickaxe gets a good chunk. Mining here has the richest stock, Captain!',
+            'It’s 57 degrees out there. Lucky this suit’s cooler is loyal — don’t stand still too long under those two suns.',
+            'This planet’s artifact is buried in the hilly sector. The pointer arrow on your HUD never lies — just follow it.' ] },
           { name:'Rina', role:'Desert Surveyor', act:'scan', accent:0x22d3ee, css:'rgba(34,211,238,.95)', lines:[
-            'Pemindai saya membaca getaran aneh dari arah bukit pasir besar — pola yang sama seperti lokasi artefak di planet lain.',
-            'Badai debu di sini datang tanpa aba-aba. Kalau kabut HUD mulai pekat, selesaikan urusanmu cepat-cepat ya.',
-            'Dua matahari membuat bayangan kita dobel. Awalnya pusing, lama-lama jadi penunjuk arah alami.' ] },
+            'My scanner reads strange vibrations from the big dune — the same pattern as artifact sites on other planets.',
+            'Dust storms here arrive without warning. If your HUD fog thickens, finish your business quickly.',
+            'Two suns make our shadows double. Dizzying at first — in time they become a natural compass.' ] },
           { name:'Dedi', role:'Desert Outpost Guard', act:'patrol', accent:0xf87171, css:'rgba(248,113,113,.95)', lines:[
-            'Pos jaga saya kelilingi terus — gurun ini luas, gampang sekali tersesat di antara bukit pasir yang mirip semua.',
-            'Pakai rover kalau mau menjelajah jauh, Kapten. Jalan kaki di pasir panas menguras tenaga dan waktu.',
-            'Senja dobel di Kepler-16b itu wajib dilihat sekali seumur hidup. Tapi ingat: malam di gurun dinginnya menusuk.' ] }
+            'I keep circling my guard post — this desert is vast, and it’s easy to get lost among dunes that all look alike.',
+            'Use the rover to explore far, Captain. Walking on hot sand drains time and energy.',
+            'A double sunset on Kepler-16b is a once-in-a-lifetime sight. But remember: desert nights bite with cold.' ] }
         ],
   'ogle-1195lb': [
           { name:'Putri', role:'Ice Driller', act:'mine', accent:0x67e8f9, css:'rgba(103,232,249,.95)', lines:[
-            'Bor saya menembus es OGLE-1195Lb pelan-pelan — di bawah lapisan putih ini ada mineral yang membeku jutaan tahun.',
-            'Minus 88 derajat, Kapten. Sarung tangan saya sudah dua lapis, tetap saja ujung jari kesemutan.',
-            'Retakan es yang memantulkan cahaya bintang itu bukan cuma indah — di sepanjang retakan biasanya ada bongkahan mineral.' ] },
+            'My drill is cutting slowly through OGLE-1195Lb’s ice — beneath this white layer lies mineral frozen for millions of years.',
+            'Minus 88 degrees, Captain. My gloves are double-layered and my fingertips still tingle.',
+            'The ice cracks that reflect starlight aren’t just beautiful — mineral chunks usually line the cracks.' ] },
           { name:'Andi', role:'Ice Core Researcher', act:'sample', accent:0x4ade80, css:'rgba(74,222,128,.95)', lines:[
-            'Silinder es ini seperti buku harian planet — tiap lapisannya menyimpan iklim ribuan tahun lalu.',
-            'Artefak di planet es terdeteksi membeku di dalam dataran retak. Pemindai artefakmu akan berdenyut makin dekat.',
-            'Badai salju bisa datang dalam hitungan menit. Kalau pandanganmu memutih total, berhenti dan tunggu reda.' ] },
+            'This ice core is like the planet’s diary — every layer stores the climate of thousands of years ago.',
+            'The artifact on this ice planet is detected frozen inside the cracked plain. Your artifact scanner will pulse faster as you near it.',
+            'A snowstorm can arrive within minutes. If your view whites out completely, stop and wait it out.' ] },
           { name:'Maya', role:'Ice Sky Observer', act:'observe', accent:0xa78bfa, css:'rgba(167,139,250,.95)', lines:[
-            'Langit OGLE-1195Lb itu jernih sekali — teleskop saya bisa mengintip bulan kecilnya dengan jelas dari sini.',
-            'Satu bulan mengorbit planet ini. Saat dia lewat di atas kepala, permukaan es berkilau seperti cermin raksasa.',
-            'Kalau Kapten menemukan kristal energi, ambil ya — bahan bakar ekstra selalu berguna di planet sedingin ini.' ] }
+            'OGLE-1195Lb’s sky is so clear — my telescope can peek at its little moon in detail from here.',
+            'One moon orbits this planet. When it passes overhead, the ice surface glitters like a giant mirror.',
+            'If you find energy crystals, Captain, take them — extra fuel is always useful on a planet this cold.' ] }
         ],
   'kepler-10b': [
           { name:'Rudi', role:'Magma Miner', act:'mine', accent:0xf97316, css:'rgba(249,115,22,.95)', lines:[
-            'Hati-hati melangkah, Kapten — kerak di bawah kita tipis, di bawahnya sungai magma 480 derajat.',
-            'Tambang Kepler-10b memang berbahaya, tapi mineralnya paling berkualitas di sektor ini. Risiko sebanding!',
-            'Beliung saya dilapisi keramik tahan panas. Yang biasa sudah meleleh dari minggu pertama saya di sini.' ] },
+            'Step carefully, Captain — the crust beneath us is thin, and below it runs a river of 480-degree magma.',
+            'Mining Kepler-10b is dangerous, but its minerals are the finest in this sector. The risk is worth it!',
+            'My pickaxe is coated in heat-proof ceramic. A regular one melted in my first week here.' ] },
           { name:'Tania', role:'Volcanologist', act:'scan', accent:0xfbbf24, css:'rgba(251,191,36,.95)', lines:[
-            'Pemindai saya memetakan aliran magma di bawah kerak — jalur aman buat penjelajah saya tandai dengan cermat.',
-            'Sinyal artefak di planet ini berdenyut mengikuti aliran lava. Dia terkubur dekat retakan menyala, hati-hati mendekatnya.',
-            'Abu vulkanik beterbangan terus di sini. Visor emas kita bukan gaya-gayaan — itu pelindung dari silau magma.' ] },
+            'My scanner maps the magma flows beneath the crust — I mark the safe paths for explorers with care.',
+            'The artifact signal on this planet pulses with the lava flow. It’s buried near a glowing crack — approach carefully.',
+            'Volcanic ash drifts here constantly. Our gold visors aren’t fashion — they shield us from the magma’s glare.' ] },
           { name:'Beni', role:'Cooling Technician', act:'repair', accent:0x38bdf8, css:'rgba(56,189,248,.95)', lines:[
-            'Unit pendingin ini nyawa kami di Kepler-10b. Sekali dia mogok, semua aktivitas permukaan berhenti total.',
-            'Kalau lambung pesawatmu lecet kena asteroid, pulang ke stasiun — Teknisi Bimo di sana jago menambal.',
-            'Sepatu saya bersol pendingin aktif. Berdiri diam terlalu lama di satu titik tetap tidak dianjurkan, Kapten.' ] }
+            'This cooling unit is our lifeline on Kepler-10b. If it ever fails, all surface activity stops completely.',
+            'If your ship’s hull gets dinged by an asteroid, head home to the station — Technician Bimo there is a master patcher.',
+            'My boots have active cooling soles. Standing still too long in one spot is still not advised, Captain.' ] }
         ],
   'hd-189733b': [
           { name:'Galih', role:'Storm Observer', act:'observe', accent:0xc4b5fd, css:'rgba(196,181,253,.95)', lines:[
-            'Badai mata ungu sebesar benua itu saya amati tiap hari dari platform ini — dia tidak pernah benar-benar tidur.',
-            'Kita berdiri di platform terapung di atas raksasa gas, Kapten. Di bawah kita cuma awan dan angin 20 meter per detik.',
-            'Cincin raksasa HD 189733b terlihat jelas dari sini saat badai mereda. Pemandangan terbaik di seluruh sektor!' ] },
+            'That continent-sized purple storm — I watch it every day from this platform. It never truly sleeps.',
+            'We stand on a floating platform above a gas giant, Captain. Beneath us: only clouds and 20-metre-per-second winds.',
+            'HD 189733b’s great ring is clearly visible from here when the storm calms. The best view in the whole sector!' ] },
           { name:'Wulan', role:'Platform Technician', act:'repair', accent:0xf472b6, css:'rgba(244,114,182,.95)', lines:[
-            'Jangkar platform ini saya periksa terus — angin di HD 189733b tidak kenal ampun, semua baut harus sempurna.',
-            'Jangan menjelajah terlalu jauh dari platform, Kapten — batas area aman di planet ini lebih sempit dari planet lain.',
-            'Petir badai listrik di kejauhan itu bukan kembang api — itu pengingat kenapa semua alat kami diground dengan baik.' ] },
+            'I keep checking this platform’s anchors — HD 189733b’s winds show no mercy; every bolt must be perfect.',
+            'Don’t explore too far from the platform, Captain — the safe area on this planet is narrower than on the others.',
+            'That electric storm lightning in the distance isn’t fireworks — it’s a reminder why all our gear is properly grounded.' ] },
           { name:'Eko', role:'Atmosphere Drone Operator', act:'scan', accent:0x4ade80, css:'rgba(74,222,128,.95)', lines:[
-            'Drone saya menyelam ke lapisan awan bawah mengambil data — pemindai di tangan saya ini kendali sekaligus layarnya.',
-            'Artefak di raksasa gas ini jatuh dari orbit dan tersangkut di platform awan. Sinyalnya kuat, Kapten, ikuti panahnya.',
-            'Dua bulan mengorbit planet ini. Kadang keduanya sejajar dengan cincinnya — momen yang selalu saya foto.' ] }
+            'My drone dives into the lower cloud layers gathering data — this scanner in my hand is both its control and its screen.',
+            'The artifact on this gas giant fell from orbit and got caught on a cloud platform. Its signal is strong, Captain — follow the arrow.',
+            'Two moons orbit this planet. Sometimes both align with its ring — a moment I always photograph.' ] }
         ],
   'kepler-186f': [
           { name:'Tari', role:'Botanist', act:'tend', accent:0x4ade80, css:'rgba(74,222,128,.95)', lines:[
-            'Tanaman Kepler-186f ini berdenyut seperti bernapas — saya menyemprotnya dengan nutrisi tiap pagi. Dia seperti mengenali saya.',
-            'Hutan raksasa ini kaya oksigen. Satu-satunya planet di sektor ini yang udaranya terasa "hidup" begini.',
-            'Artefaknya tersembunyi di antara pepohonan raksasa. Dengarkan denyut pemindaimu — dan jangan merusak akarnya ya.' ] },
+            'Kepler-186f’s plants pulse like they’re breathing — I spray them with nutrients every morning. It’s like they know me.',
+            'This giant forest is rich in oxygen. The only planet in the sector whose air feels this alive.',
+            'Its artifact hides among the giant trees. Listen to your scanner’s pulse — and don’t damage the roots.' ] },
           { name:'Fajar', role:'Flora Researcher', act:'scan', accent:0xfbbf24, css:'rgba(251,191,36,.95)', lines:[
-            'Pemindai saya mencatat spesies baru lagi pagi ini — hutan ini belum selesai memberi kejutan.',
-            'Bongkahan mineral di planet hutan sering tertutup lumut di kaki pohon besar. Periksa pangkal batang yang paling tua.',
-            'Gerimis dan kabut tipis di sini hampir permanen. Justru itu yang membuat hutannya berdenyut hijau terus.' ] },
+            'My scanner logged another new species this morning — this forest isn’t done surprising us.',
+            'Minerals on a forest planet are often moss-covered at the feet of big trees. Check the oldest trunks’ bases.',
+            'The drizzle and thin mist here are nearly permanent. That’s exactly what keeps the forest pulsing green.' ] },
           { name:'Lestari', role:'Forest Ranger', act:'patrol', accent:0x38bdf8, css:'rgba(56,189,248,.95)', lines:[
-            'Saya patroli keliling hutan memastikan jalur penjelajah aman — pohon tumbang saya tandai, akar melintang saya catat.',
-            'Pakai rover pelan-pelan saja di hutan ini, Kapten. Akar raksasanya tidak kalah keras dari batu.',
-            'Satu bulan mengorbit di atas hutan ini. Saat purnama, seluruh kanopi berpendar hijau lembut. Ajaib.' ] }
+            'I patrol the forest keeping explorer paths safe — fallen trees I mark, crossing roots I record.',
+            'Take the rover slowly in this forest, Captain. Its giant roots are no softer than rock.',
+            'One moon orbits above this forest. At full moon the whole canopy glows soft green. Magical.' ] }
         ],
   'kepler-452b': [
           { name:'Cakra', role:'Crystal Miner', act:'mine', accent:0xa78bfa, css:'rgba(167,139,250,.95)', lines:[
-            'Menara kristal Kepler-452b berpendar dari dalam — sekali ketuk beliung, serpihnya bernyanyi. Tidak bohong, dengarkan saja.',
-            'Planet ini tidak menyimpan artefak, Kapten — tapi tambang kristalnya sendiri adalah harta karun mineral.',
-            'Atmosfernya tipis dan bermuatan listrik. Rambut di dalam helm saya berdiri terus, rasanya geli.' ] },
+            'Kepler-452b’s crystal towers glow from within — one tap of the pickaxe and the shards sing. No lie — just listen.',
+            'This planet keeps no artifact, Captain — but its crystal mines are a mineral treasure in themselves.',
+            'Its atmosphere is thin and electrically charged. The hair inside my helmet stands on end — it tickles.' ] },
           { name:'Intan', role:'Resonance Scanner', act:'scan', accent:0xf0abfc, css:'rgba(240,171,252,.95)', lines:[
-            'Saya memindai resonansi menara kristal — frekuensinya berubah mengikuti cahaya bintang, seperti instrumen musik raksasa.',
-            'Kabut ungu dan kristal melayang di sini bukan halusinasi, Kapten — medan magnet planet ini memang aneh.',
-            'Kristal energi di planet ini berpendar paling terang. Kalau bahan bakar pesawatmu menipis, panenlah beberapa.' ] },
+            'I scan the crystal towers’ resonance — their frequency shifts with the starlight, like a giant musical instrument.',
+            'The purple mist and floating crystals here aren’t a hallucination, Captain — this planet’s magnetic field is truly strange.',
+            'The energy crystals on this planet glow the brightest. If your ship’s fuel runs low, harvest a few.' ] },
           { name:'Damar', role:'Sample Collector', act:'sample', accent:0x67e8f9, css:'rgba(103,232,249,.95)', lines:[
-            'Serpih kristal ini saya kumpulkan untuk lab stasiun — Dr. Laras sudah menunggu sampel gelombang ketujuh.',
-            'Suhu minus 12 di sini terasa ringan dibanding planet es. Yang berat itu diam lama — kristalnya seperti memperhatikan kita.',
-            'Kalau Kapten mau menambang, bongkahan mineral di sekitar menara kristal besar biasanya paling padat isinya.' ] }
+            'I collect these crystal shards for the station lab — Dr. Laras is waiting for the seventh wave’s samples.',
+            'Minus 12 here feels light next to the ice planet. The heavy part is standing still — the crystals feel like they’re watching us.',
+            'If you want to mine, Captain, the minerals around the big crystal towers are usually the densest.' ] }
         ]
 };
 
@@ -240,19 +240,19 @@ SG.PLANET_NPCS = {
 // a post inside the station, an accent colour, and three lines for whoever docks.
 SG.STATION_CREW = [
   { name: 'Sari', role: 'Station Commander', accent: 0xffd75e, post: 'mission', lines: [
-    'Selamat datang di Stasiun Nusantara, Kapten. Saya Komandan Sari — stasiun ini rumah bagi kita semua di antara bintang-bintang.',
-    'Terminal misi di belakang saya mencatat artefak yang sudah kamu bawa. Tujuh planet, tujuh artefak — kumpulkan semuanya, lalu kembali ke sini.',
-    'Awak planet-planet itu orang-orang terbaik yang saya kenal. Sapa mereka kalau mampir — mereka senang ada tamu.' ] },
+    'Welcome to Nusantara Station, Captain. I am Commander Sari — this station is home to all of us among the stars.',
+    'The mission terminal behind me records the artifacts you’ve brought. Seven planets, seven artifacts — collect them all, then return here.',
+    'The crews on those planets are the finest people I know. Say hello when you stop by — they love having a guest.' ] },
   { name: 'Bimo', role: 'Station Technician', accent: 0xf59e0b, post: 'repair', lines: [
-    'Saya Bimo, teknisi di sini. Terminal perbaikan itu urusan saya: 8 mineral, lambung dan tangki ULAR-1 saya bikin seperti baru lagi.',
-    'Terminal bahan bakar di sebelah juga hasil rakitan saya — 10 mineral jadi +40 BBM. Murah meriah dibanding terapung-apung kehabisan bensin.',
-    'Dulu saya bertugas di Kepler-10b sama Rudi. Sepatu pendingin saya masih ada bekas lelehnya sampai sekarang.' ] },
+    'I’m Bimo, the technician here. The repair terminal is my domain: 8 minerals and ULAR-1’s hull and tank are like new again.',
+    'The fuel terminal next door is also my build — 10 minerals for +40 fuel. Cheap, compared to drifting out of gas.',
+    'I used to serve on Kepler-10b with Rudi. My cooling boots still bear the melt marks to this day.' ] },
   { name: 'Laras', role: 'Hydroponics Researcher', accent: 0x4ade80, post: 'hydro', lines: [
-    'Dr. Laras, peneliti hidroponik. Tabung-tabung ini menumbuhkan sayur dan oksigen segar untuk seluruh stasiun.',
-    'Bibit dari Kepler-186f tumbuh paling cepat di sini — cahaya merah katainya memang cocok untuk fotosintesis.',
-    'Artefak yang kamu kumpulkan kami pajang di etalase itu. Koleksimu menerangi ruangan ini, Kapten.' ] },
+    'Dr. Laras, hydroponics researcher. These tubes grow vegetables and fresh oxygen for the whole station.',
+    'Seedlings from Kepler-186f grow fastest here — its red light, they say, is perfect for photosynthesis.',
+    'The artifacts you collect are displayed in that case. Your collection lights up this room, Captain.' ] },
   { name: 'Raka', role: 'Deck Patrol Cadet', accent: 0x38bdf8, post: 'patrol', lines: [
-    'Kadet Raka, siap! Tugas saya patroli keliling dek — memastikan semua pintu, panel, dan kru aman terkendali.',
-    'Saya masih kadet, tapi cita-cita saya menerbangkan ULAR-1 seperti Kapten. Doakan lulus ujian pilot tahun ini!',
-    'Robot SAPU-1 itu teman patroli saya. Dia tidak bicara, tapi dek ini kinclong berkat dia.' ] }
+    'Cadet Raka, ready! My duty is patrolling the deck — making sure every door, panel and crew member is safe and sound.',
+    'I’m still a cadet, but my dream is to fly ULAR-1 like you, Captain. Wish me luck passing the pilot exam this year!',
+    'That SAPU-1 robot is my patrol buddy. It doesn’t talk, but this deck shines thanks to it.' ] }
 ];

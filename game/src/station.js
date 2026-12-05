@@ -31,8 +31,21 @@ SG.station = (function () {
 
   // Bright, welcoming light — the first interior build elsewhere was nearly black;
   // this one is lit like a place people actually live in.
-  scene.add(new THREE.HemisphereLight(0xd8ecff, 0x2a3644, 1.25));
-  scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+  scene.add(new THREE.HemisphereLight(0xd6e6ff, 0x2a1c0d, 1.3));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.22));
+  const ceilLight = new THREE.DirectionalLight(0xcfe0ff, 0.85);
+  ceilLight.position.set(6, 18, 4);
+  scene.add(ceilLight);
+  ceilLight.castShadow = true;
+  ceilLight.shadow.mapSize.set(2048, 2048);
+  ceilLight.shadow.camera.left = -26;
+  ceilLight.shadow.camera.right = 26;
+  ceilLight.shadow.camera.top = 26;
+  ceilLight.shadow.camera.bottom = -26;
+  ceilLight.shadow.camera.near = 1;
+  ceilLight.shadow.camera.far = 45;
+  ceilLight.shadow.bias = -0.0004;
+  scene.add(ceilLight.target);
   const keyLight = new THREE.PointLight(0xfff2d8, 1.5, 90);
   keyLight.position.set(0, 8.4, 0);
   scene.add(keyLight);
@@ -386,6 +399,205 @@ SG.station = (function () {
     obstacle(13.8, -10.6, 1.5);
   })();
 
+  // ---- the lived-in layer: briefing ring, lounge, planters, screens, drone ----
+  let drone = null;
+  let moteField = null;
+  (function buildContent() {
+    // A wide teal carpet grounds the room's centre.
+    const rug = new THREE.Mesh(new THREE.CircleGeometry(6.6, 36), SG.world.mat(0x175263, { roughness: 1 }));
+    rug.rotation.x = -Math.PI / 2;
+    rug.position.y = 0.02;
+    scene.add(rug);
+    // The briefing ring: a ring table around the holo pedestal, with stools.
+    const tableMat = SG.world.mat(0x46586a, { roughness: 0.35, metalness: 0.5 });
+    const tableTop = new THREE.Mesh(new THREE.RingGeometry(3.05, 4.7, 40), tableMat);
+    tableTop.rotation.x = -Math.PI / 2;
+    tableTop.position.y = 1.04;
+    tableTop.material.side = THREE.DoubleSide;
+    scene.add(tableTop);
+    const tableEdge = new THREE.Mesh(new THREE.TorusGeometry(4.7, 0.07, 8, 44), tableMat);
+    tableEdge.rotation.x = Math.PI / 2;
+    tableEdge.position.y = 1.04;
+    scene.add(tableEdge);
+    for (let li = 0; li < 6; li++) {
+      const la = li / 6 * Math.PI * 2;
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.0, 8), tableMat);
+      leg.position.set(Math.cos(la) * 3.9, 0.5, Math.sin(la) * 3.9);
+      scene.add(leg);
+      const stool = new THREE.Group();
+      const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.13, 14),
+        SG.world.mat(li % 2 ? 0xe8622c : 0x2e7d6b, { roughness: 0.8 }));
+      seat.position.y = 0.64;
+      stool.add(seat);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.6, 8), tableMat);
+      stem.position.y = 0.31;
+      stool.add(stem);
+      stool.position.set(Math.cos(la + 0.5) * 5.6, 0, Math.sin(la + 0.5) * 5.6);
+      scene.add(stool);
+    }
+    // Table props: mugs, datapads and a little plant, left by the crew.
+    [[3.9, 0.4], [4.1, 2.5], [3.7, 4.4]].forEach(function (tp, i) {
+      const px = Math.cos(tp[1]) * tp[0], pz = Math.sin(tp[1]) * tp[0];
+      if (i === 0) {
+        const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.15, 10), SG.world.mat(0xf2ede1, { roughness: 0.4 }));
+        mug.position.set(px, 1.13, pz);
+        scene.add(mug);
+      } else if (i === 1) {
+        const pad = SG.world.box(0.52, 0.03, 0.36, 0x1d2733, { roughness: 0.3, metalness: 0.4 });
+        pad.position.set(px, 1.08, pz);
+        pad.rotation.y = 0.7;
+        scene.add(pad);
+        const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.28),
+          new THREE.MeshBasicMaterial({ color: 0x67e8f9 }));
+        glow.rotation.x = -Math.PI / 2;
+        glow.rotation.z = 0.7;
+        glow.position.set(px, 1.1, pz);
+        scene.add(glow);
+      } else {
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.18, 10), SG.world.mat(0xb56545, { roughness: 0.8 }));
+        pot.position.set(px, 1.14, pz);
+        scene.add(pot);
+        const leaf = SG.world.cone(0.13, 0.34, 6, 0x4ade80, { roughness: 1 });
+        leaf.position.set(px, 1.38, pz);
+        scene.add(leaf);
+      }
+    });
+    obstacle(0, 0, 5.9);
+    // Lounge corner: two sofas facing the holo, side rugs and side tables.
+    [-1, 1].forEach(function (sd) {
+      const sofa = new THREE.Group();
+      const fabric = SG.world.mat(0x2e7d6b, { roughness: 0.95 });
+      const frameM = SG.world.mat(0x2c3644, { roughness: 0.6 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.5, 1.15), fabric);
+      base.position.y = 0.32;
+      sofa.add(base);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.85, 0.26), fabric);
+      back.position.set(0, 0.85, -0.46);
+      sofa.add(back);
+      [-1.28, 1.28].forEach(function (ax) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.62, 1.15), frameM);
+        arm.position.set(ax, 0.62, 0);
+        sofa.add(arm);
+      });
+      const cushion = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.14, 0.85), SG.world.mat(0xe8622c, { roughness: 0.9 }));
+      cushion.position.set(0, 0.62, 0.05);
+      sofa.add(cushion);
+      sofa.position.set(sd * 8.8, 0, 5.5);
+      sofa.rotation.y = sd > 0 ? -2.25 : 2.25;
+      scene.add(sofa);
+      obstacle(sd * 8.8, 5.5, 1.9);
+      const side = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.3, 0.55, 12), frameM);
+      side.position.set(sd * 11.6, 0.28, 7.6);
+      scene.add(side);
+      const lampBall = SG.world.ball(0.13, 0xffd9a0, { emissive: 0xffb84d, emissiveIntensity: 1.4 });
+      lampBall.position.set(sd * 11.6, 0.95, 7.6);
+      scene.add(lampBall);
+    });
+    // Planters: leafy green at mid-room, where the light falls.
+    [0.6, 1.5, 3.6, 4.5].forEach(function (pa) {
+      const px = Math.cos(pa) * 11.5, pz = Math.sin(pa) * 11.5;
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.44, 0.72, 12), SG.world.mat(0xb56545, { roughness: 0.8 }));
+      pot.position.set(px, 0.36, pz);
+      scene.add(pot);
+      const bushM = SG.world.mat(0x3f9e4d, { roughness: 1, emissive: 0x1a5c2a, emissiveIntensity: 0.25 });
+      const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.58, 12, 10), bushM);
+      b1.position.set(px, 1.05, pz);
+      scene.add(b1);
+      const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 8), bushM);
+      b2.position.set(px + 0.3, 1.35, pz + 0.15);
+      scene.add(b2);
+      obstacle(px, pz, 1.0);
+    });
+    // Flanking screens beside the sector map: the crew roster and live Earth.
+    const roster = textScreen(3.6, 2.5, function (g, w, h) {
+      g.fillStyle = '#0b1524'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#6ef2a8'; g.font = 'bold ' + Math.round(h * 0.11) + 'px monospace';
+      g.fillText('CREW — NUSANTARA', w * 0.06, h * 0.18);
+      g.fillStyle = '#cfe8ff'; g.font = Math.round(h * 0.085) + 'px monospace';
+      ['SARI — COMMANDER', 'BIMO — ENGINEER', 'LARAS — BOTANIST', 'RAKA — PILOT', 'SAPU-1 — CLEANING'].forEach(function (t, i) {
+        g.fillText(t, w * 0.06, h * (0.36 + i * 0.13));
+      });
+    });
+    roster.position.set(-7.55, 4.5, -22.0);
+    roster.rotation.y = 0.33;
+    scene.add(roster);
+    const earth = textScreen(3.6, 2.5, function (g, w, h) {
+      g.fillStyle = '#04101f'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ffffff';
+      for (let si = 0; si < 60; si++) g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+      const cx = w / 2, cy = h * 0.52, r = h * 0.34;
+      const og = g.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.2, cx, cy, r);
+      og.addColorStop(0, '#57a8f0'); og.addColorStop(1, '#1f6fd2');
+      g.fillStyle = og;
+      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#57b84a';
+      [[-0.35, -0.2, 0.34], [0.3, 0.25, 0.28], [0.05, -0.45, 0.2]].forEach(function (b) {
+        g.beginPath(); g.arc(cx + b[0] * r, cy + b[1] * r, b[2] * r, 0, Math.PI * 2); g.fill();
+      });
+      g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 3;
+      g.beginPath(); g.arc(cx, cy, r * 0.7, 0.4, 1.6); g.stroke();
+      g.fillStyle = '#bfe3ff'; g.font = 'bold ' + Math.round(h * 0.09) + 'px monospace';
+      g.fillText('EARTH — LIVE FEED', w * 0.06, h * 0.14);
+    });
+    earth.position.set(7.55, 4.5, -22.0);
+    earth.rotation.y = -0.33;
+    scene.add(earth);
+    // Pendant lamps hanging over the briefing ring.
+    for (let pi = 0; pi < 6; pi++) {
+      const pa = pi / 6 * Math.PI * 2 + 0.3;
+      const px = Math.cos(pa) * 8.5, pz = Math.sin(pa) * 8.5;
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.7, 6), SG.world.mat(0x222222, {}));
+      cord.position.set(px, 8.65, pz);
+      scene.add(cord);
+      const shade = SG.world.cone(0.44, 0.34, 12, 0xe8622c, { roughness: 0.4, metalness: 0.4 });
+      shade.position.set(px, 7.72, pz);
+      scene.add(shade);
+      const bulb = SG.world.ball(0.13, 0xfff3d6, { emissive: 0xffdf9e, emissiveIntensity: 1.8 });
+      bulb.position.set(px, 7.6, pz);
+      scene.add(bulb);
+    }
+    // A patrol drone circling the holo table on its endless rounds.
+    drone = new THREE.Group();
+    const dBody = SG.world.ball(0.28, 0xf2ede1, { roughness: 0.35, metalness: 0.3 });
+    dBody.scale.set(1, 0.82, 1);
+    drone.add(dBody);
+    const dEye = SG.world.ball(0.1, 0x67e8f9, { emissive: 0x67e8f9, emissiveIntensity: 1.6 });
+    dEye.position.set(0, 0.02, 0.22);
+    drone.add(dEye);
+    const dRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 8, 24), SG.world.mat(0x46586a, { metalness: 0.7, roughness: 0.3 }));
+    dRing.rotation.x = Math.PI / 2;
+    drone.add(dRing);
+    drone.position.set(6.8, 2.7, 0);
+    scene.add(drone);
+    // Dust motes drifting in the lamplight.
+    const moteCount = 130;
+    const motePos = new Float32Array(moteCount * 3);
+    for (let mi = 0; mi < moteCount; mi++) {
+      const ma = Math.random() * Math.PI * 2, md = Math.random() * 20;
+      motePos[mi * 3] = Math.cos(ma) * md;
+      motePos[mi * 3 + 1] = 0.3 + Math.random() * 7.5;
+      motePos[mi * 3 + 2] = Math.sin(ma) * md;
+    }
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    const moteTex = (function () {
+      const c = document.createElement('canvas');
+      c.width = c.height = 32;
+      const g2 = c.getContext('2d');
+      const gr = g2.createRadialGradient(16, 16, 1, 16, 16, 15);
+      gr.addColorStop(0, 'rgba(255,255,255,1)');
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g2.fillStyle = gr;
+      g2.fillRect(0, 0, 32, 32);
+      return new THREE.CanvasTexture(c);
+    })();
+    moteField = new THREE.Points(moteGeo, new THREE.PointsMaterial({
+      color: 0xcfe8ff, size: 0.16, map: moteTex, transparent: true, opacity: 0.5,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    scene.add(moteField);
+  })();
+
   // ---- the crew -------------------------------------------------------------------
   const POSTS = {
     mission: { x: -6.2, z: -12.2, ry: 2.6, act: 'observe' },
@@ -573,6 +785,12 @@ SG.station = (function () {
       });
     }
     leds.forEach(function (l) { l.m.color.setHex(Math.sin(elapsed * 3 + l.ph) > 0 ? 0x6ef2a8 : 0x1d3a2a); });
+    if (drone) {
+      const da = elapsed * 0.22;
+      drone.position.set(Math.cos(da) * 6.8, 2.7 + Math.sin(elapsed * 1.3) * 0.25, Math.sin(da) * 6.8);
+      drone.rotation.y = -da + Math.PI / 2;
+    }
+    if (moteField) moteField.rotation.y = elapsed * 0.008;
     npcs.forEach(function (n) { updateNpc(n, dt); });
     if (sapu) {
       const u = sapu.userData;

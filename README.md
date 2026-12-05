@@ -11,6 +11,26 @@ minerals and fuel cells, managing fuel and oxygen, and hunting down the one arti
 each world hides far from the landing clearing. Bring home all seven artifacts to
 complete the expedition.
 
+The expedition is alive, not staged:
+
+- **Real orbits.** All seven worlds actually revolve around their star at Keplerian
+  rates — inner planets sweep fast, outer ones crawl — while spinning on their axes.
+  The orbit map and your navigation track every planet's live position, and the
+  system is spread wide (orbits 1,600–3,700 units) across a chart you can cross.
+- **Mission control talks to you.** Nusantara Control speaks over the radio
+  (synthesised voice, radio beeps) — mission orders at launch, touchdown and
+  liftoff confirmations, artifact reports, docking, and a low-oxygen warning.
+- **A station that feels lived in.** Nusantara Station's interior holds a briefing
+  ring around the holo table, a crew of four with their own posts and dialogue,
+  a lounge, hydroponics, a patrol drone, and live Earth and crew screens.
+- **Worlds with weather and air.** Each surface has its own wind you can hear
+  (strength follows its weather — glass rain howls, snow whispers), drifting
+  spores, hero landmarks, ruins, resident crews, and an ambient music pad.
+- **HD rendering.** Soft shadows that follow you, environment reflections on
+  visors and hulls, and full device-resolution rendering.
+- **A real jetpack.** Hold Space on any surface to burn — flame cones, a tucked
+  flight pose, and a 26-metre ceiling for crossing worlds fast.
+
 The seven worlds, each themed on what astronomers actually report about it:
 
 | Planet | World | Artifact |
