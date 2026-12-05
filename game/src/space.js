@@ -122,6 +122,78 @@ SG.space = (function () {
     atmo.position.copy(world.position);
     scene.add(atmo);
   })();
+  // The berth skyline: two neighbour worlds and nebula wash placed beyond the
+  // station along the docking lane, so the home view is a vista, not a void —
+  // a lava world, a ringed world, drifting rocks and coloured nebula light.
+  (function buildSkyline() {
+    const n = dockNormal();
+    const side = n.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
+    const B = stationBerth;
+    function banded(r, cA, cB, wobble) {
+      const geo = new THREE.SphereGeometry(r, 36, 26);
+      const pos = geo.attributes.position;
+      const colors = new Float32Array(pos.count * 3);
+      const A = new THREE.Color(cA), Bc = new THREE.Color(cB), tmp = new THREE.Color();
+      for (let v = 0; v < pos.count; v++) {
+        const y = pos.getY(v) / r;
+        const band = 0.5 + 0.5 * Math.sin(y * 8 + Math.sin(pos.getX(v) * wobble) * 1.2);
+        tmp.copy(A).lerp(Bc, band * 0.7);
+        colors[v * 3] = tmp.r; colors[v * 3 + 1] = tmp.g; colors[v * 3 + 2] = tmp.b;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
+    }
+    const lava = banded(46, 0xe8641e, 0x5e1503, 0.03);
+    lava.position.copy(B).addScaledVector(n, -560).addScaledVector(side, 335).add(new THREE.Vector3(0, 130, 0));
+    scene.add(lava);
+    const lavaGlow = new THREE.Mesh(new THREE.SphereGeometry(46 * 1.12, 32, 22),
+      new THREE.MeshBasicMaterial({ color: 0xff7a2e, transparent: true, opacity: 0.16, side: THREE.BackSide, fog: false }));
+    lavaGlow.position.copy(lava.position);
+    scene.add(lavaGlow);
+    const ringed = banded(38, 0xd8c491, 0x7d94b8, 0.02);
+    ringed.position.copy(B).addScaledVector(n, -600).addScaledVector(side, -385).add(new THREE.Vector3(0, 95, 0));
+    scene.add(ringed);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(54, 88, 48),
+      new THREE.MeshBasicMaterial({ color: 0xcfd8e8, transparent: true, opacity: 0.42, side: THREE.DoubleSide, fog: false }));
+    ring.position.copy(ringed.position);
+    ring.rotation.x = Math.PI / 2.3;
+    ring.rotation.y = 0.4;
+    scene.add(ring);
+    // Nebula wash: big soft gradient sprites far behind the station.
+    [['#8a5fe0', -420, 320, 1150, 0.22], ['#2e9fd8', 480, 140, 1000, 0.18], ['#e07a2e', 60, 430, 900, 0.14]].forEach(function (nb) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(128, 128, 8, 128, 128, 128);
+      grad.addColorStop(0, nb[0]);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 256, 256);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: new THREE.CanvasTexture(c), transparent: true, opacity: nb[4],
+        blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+      }));
+      sp.scale.set(nb[3], nb[3] * 0.62, 1);
+      sp.position.copy(B).addScaledVector(n, -1150).addScaledVector(side, nb[1]).add(new THREE.Vector3(0, nb[2], 0));
+      scene.add(sp);
+    });
+    // A loose rock cluster drifting around the berth.
+    const rockGeo = new THREE.DodecahedronGeometry(3.4, 0);
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x8b8378, roughness: 1, flatShading: true });
+    const cluster = new THREE.InstancedMesh(rockGeo, rockMat, 110);
+    const dummy = new THREE.Object3D();
+    const rng = SG.makeRng(777);
+    for (let i = 0; i < 110; i++) {
+      const a = rng() * Math.PI * 2, rr = 130 + rng() * 190;
+      dummy.position.set(B.x + Math.cos(a) * rr, B.y + (rng() - 0.5) * 130, B.z + Math.sin(a) * rr);
+      dummy.rotation.set(rng() * 3, rng() * 3, rng() * 3);
+      const sc = 0.3 + rng() * 1.1;
+      dummy.scale.set(sc, sc * (0.6 + rng() * 0.7), sc);
+      dummy.updateMatrix();
+      cluster.setMatrixAt(i, dummy.matrix);
+    }
+    scene.add(cluster);
+  })();
   function dockWorld() {
     return station.localToWorld(new THREE.Vector3(0, -3.4, 9.5));
   }
@@ -278,7 +350,7 @@ SG.space = (function () {
     stageStationShot: function () {
       const n = dockNormal();
       const side = n.clone().cross(new THREE.Vector3(0, 1, 0)).multiplyScalar(32);
-      ship.position.copy(dockWorld()).addScaledVector(n, 88).add(side).add(new THREE.Vector3(0, 3, 0));
+      ship.position.copy(dockWorld()).addScaledVector(n, 88).add(side).add(new THREE.Vector3(0, -4, 0));
       const toStation = stationBerth.clone().sub(ship.position).normalize();
       yaw = Math.atan2(toStation.x, toStation.z);
       pitch = Math.asin(THREE.MathUtils.clamp(toStation.y, -1, 1));
